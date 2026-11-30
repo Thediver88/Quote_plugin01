@@ -205,6 +205,8 @@ test.describe( 'Order contents', () => {
 		await resetCounter( page );
 		await addTile( page, '2' );
 		await page.goto( '/?qtdesk_coupon=save10' );
+		await page.goto( '/cart/' );
+		await expect( page.locator( 'body' ) ).toContainText( /save10/i ); // The coupon really is in the cart.
 		await submitRequest( page, { email: 'coupon@example.com', name: 'Cora Coupon' } );
 		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
 		const order = ( await dump( page ) ).find( ( o ) => o.includes( 'coupon@example.com' ) );
@@ -448,4 +450,132 @@ test.describe( 'Daily clean-up', () => {
 		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
 		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
 	} );
+} );
+
+test.describe( 'Uninstall', () => {
+	test( 'cancels what is open without emails, notes valid quotes, removes the plugin data, keeps every order', async ( { page } ) => {
+		await resetCounter( page );
+		const paid = ( await text( page, 'qtdesk_make_orders=1' ) ).replace( 'ids:', '' ).split( ',' );
+		const ids = {};
+		for ( const [ key, email ] of [ [ 'open', 'sweep@example.com' ], [ 'valid', 'quote@example.com' ], [ 'expired', 'mail@example.com' ] ] ) {
+			await addTile( page, '2' );
+			await submitRequest( page, { email, name: 'Uninstall ' + key } );
+			ids[ key ] = await orderId( page, email );
+		}
+		await adminLogin( page );
+		for ( const id of [ ids.valid, ids.expired ] ) {
+			await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+			await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+			await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		}
+		await page.goto( '/?qtdesk_expire=' + ids.expired );
+		await page.goto( '/?qtdesk_set_cap=7' );
+		expect( await text( page, 'qtdesk_info=1' ) ).toMatch( /page:1\|cap:set\|rows:[1-9]/ );
+
+		await page.goto( '/?qtdesk_uninstall=1' );
+
+		expect( await text( page, 'qtdesk_state=' + ids.open ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.expired ) ).toContain( 'state:cancelled' );
+		const valid = await text( page, 'qtdesk_state=' + ids.valid );
+		expect( valid ).toContain( 'state:pending' );
+		expect( valid ).toContain( 'expires:0' );
+		expect( await text( page, 'qtdesk_notes=' + ids.valid ) ).toContain( 'no longer expires' );
+		expect( await text( page, 'qtdesk_info=1' ) ).toContain( 'page:0|cap:none|rows:0' );
+		expect( await text( page, 'qtdesk_state=' + paid[ 0 ] ) ).toContain( 'state:processing' ); // Other orders are never touched.
+		expect( await text( page, 'qtdesk_state=' + paid[ 1 ] ) ).toContain( 'state:completed' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
+
+		await page.goto( '/?qtdesk_restore=1' ); // Put the test store back for any later tests.
+	} );
+} );
+
+test.describe( 'Taxes on quotes', () => {
+	test.afterEach( async ( { page } ) => {
+		await page.goto( '/?qtdesk_taxoff=1' );
+	} );
+
+	const sendFromAdmin = async ( page, id ) => {
+		await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+		await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+		await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+	};
+
+	test( 'exclusive 20% tax with a coupon in the cart; after the shop edits a line and adds shipping, Send quote taxes the new amounts', async ( { page } ) => {
+		await resetCounter( page );
+		await page.goto( '/?qtdesk_taxon=excl' );
+		await addTile( page, '10' ); // 10 x 30 = 300 net.
+		await page.goto( '/?qtdesk_coupon=save10' );
+		await submitRequest( page, { email: 'coupon@example.com', name: 'Tax Excl' } );
+		const id = await orderId( page, 'coupon@example.com' );
+		// The quote ignores the coupon: 300 + 20% = 360.
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'total:360' );
+
+		await adminLogin( page );
+		await page.goto( '/?qtdesk_edit=' + id );
+		await sendFromAdmin( page, id );
+		// (240 + 50 shipping) x 20% = 58 tax; 290 + 58 = 348.
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'total:348' );
+	} );
+
+	for ( const keep of [ false, true ] ) {
+		test( `inclusive prices, shop in Switzerland, customer in Germany, location-adjusted prices ${ keep ? 'OFF' : 'ON' }: quote and Send quote equal a real checkout`, async ( { page } ) => {
+			await resetCounter( page );
+			await page.goto( '/?qtdesk_taxon=incl' + ( keep ? '&keep=1' : '' ) );
+			await addTile( page, '1' );
+			const real = ( await text( page, 'qtdesk_checkout_total=1' ) ).replace( 'real:', '' );
+			expect( Number( real ) ).toBeGreaterThan( 0 );
+			await submitRequest( page, { email: 'plank@example.com', name: 'Tax Incl', country: 'DE', postcode: '10115', address: 'Strasse 1' } );
+			const id = await orderId( page, 'plank@example.com' );
+			const quoted = ( await text( page, 'qtdesk_state=' + id ) ).match( /total:([\d.]+)/ )[ 1 ];
+			expect( Number( quoted ) ).toBeCloseTo( Number( real ), 2 );
+			await adminLogin( page );
+			await sendFromAdmin( page, id );
+			const sent = ( await text( page, 'qtdesk_state=' + id ) ).match( /total:([\d.]+)/ )[ 1 ];
+			expect( Number( sent ) ).toBeCloseTo( Number( real ), 2 );
+		} );
+	}
+} );
+
+test.describe( 'WooCommerce unpaid-order clean-up', () => {
+	test( 'WooCommerce does not cancel a sent quote that is waiting for payment', async ( { page } ) => {
+		await resetCounter( page );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'quote@example.com', name: 'Core Cancel' } );
+		const id = await orderId( page, 'quote@example.com' );
+		await adminLogin( page );
+		await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+		await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+		await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		await page.goto( '/?qtdesk_core_cancel=' + id );
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'state:pending' );
+	} );
+} );
+
+test.describe( 'Uninstall on both order storages', () => {
+	for ( const storage of [ 'legacy', 'hpos' ] ) {
+		test( `with ${ storage } storage only the open request is cancelled; paid and other orders are untouched`, async ( { page } ) => {
+			try {
+				await page.goto( '/?qtdesk_storage=' + storage );
+				// Prove the switch took effect, or this test would pass on the wrong storage.
+				expect( await text( page, 'qtdesk_storage_now=1' ) ).toContain( 'hpos:' + ( 'legacy' === storage ? 'no' : 'yes' ) );
+				await resetCounter( page );
+				const ids = ( await text( page, 'qtdesk_make_orders=1' ) ).replace( 'ids:', '' ).split( ',' );
+				await addTile( page, '2' );
+				await submitRequest( page, { email: 'sweep@example.com', name: 'Storage ' + storage } );
+				const requestId = await orderId( page, 'sweep@example.com' );
+				expect( await text( page, 'qtdesk_state=' + requestId ) ).toContain( 'state:qtdesk-requested' );
+
+				await page.goto( '/?qtdesk_uninstall=1' );
+
+				expect( await text( page, 'qtdesk_state=' + requestId ) ).toContain( 'state:cancelled' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 0 ] ) ).toContain( 'state:processing' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 1 ] ) ).toContain( 'state:completed' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 2 ] ) ).toContain( 'state:pending' );
+			} finally {
+				await page.goto( '/?qtdesk_restore=1' );
+				await page.goto( '/?qtdesk_storage=hpos' );
+			}
+		} );
+	}
 } );

@@ -169,6 +169,119 @@ add_action(
 			echo 'aged';
 			exit;
 		}
+		if ( isset( $_GET['qtdesk_uninstall'] ) ) {
+			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+				define( 'WP_UNINSTALL_PLUGIN', 'quote-desk-for-woocommerce/quote-desk-for-woocommerce.php' );
+			}
+			// Mimic a plugin that is not loaded: its status is unknown to WordPress and WooCommerce.
+			global $wp_post_statuses;
+			unset( $wp_post_statuses['wc-qtdesk-requested'] );
+			remove_filter( 'wc_order_statuses', array( 'Qtdesk_Status', 'add_to_list' ) );
+			include QTDESK_PATH . 'uninstall.php';
+			echo 'uninstalled';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_storage'] ) ) {
+			if ( 'legacy' !== $_GET['qtdesk_storage'] ) {
+				// Make sure the order tables exist before switching them on.
+				wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class )->create_database_tables();
+			}
+			global $wpdb;
+			// WooCommerce refuses some switches through update_option(), so write the rows directly.
+			foreach ( array( 'woocommerce_custom_orders_table_data_sync_enabled' => 'no', 'woocommerce_custom_orders_table_enabled' => 'legacy' === $_GET['qtdesk_storage'] ? 'no' : 'yes' ) as $name => $value ) {
+				add_option( $name, $value );
+				$wpdb->update( $wpdb->options, array( 'option_value' => $value ), array( 'option_name' => $name ) );
+			}
+			wp_cache_flush();
+			echo 'storage:' . sanitize_key( $_GET['qtdesk_storage'] );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_storage_now'] ) ) {
+			echo 'hpos:' . ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'yes' : 'no' ) . '|option:' . get_option( 'woocommerce_custom_orders_table_enabled' );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_make_orders'] ) ) {
+			$ids = array();
+			foreach ( array( 'processing', 'completed', 'pending' ) as $status ) {
+				$o = wc_create_order( array( 'status' => $status ) );
+				$o->add_product( wc_get_product( wc_get_product_id_by_sku( 'QD-TILE' ) ), 1 );
+				$o->calculate_totals();
+				$o->set_status( $status );
+				$o->save();
+				$ids[] = $o->get_id();
+			}
+			echo 'ids:' . implode( ',', $ids );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_restore'] ) ) {
+			Qtdesk_Request::create_page();
+			update_option( 'qtdesk_global_cap', 30 );
+			echo 'restored';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_info'] ) ) {
+			global $wpdb;
+			$hits = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'qtdesk\\_hits\\_%' OR option_name LIKE '\\_transient\\_qtdesk\\_%'" );
+			echo 'page:' . ( get_page_by_path( 'request-a-quote' ) ? 1 : 0 ) . '|cap:' . ( false === get_option( 'qtdesk_global_cap', false ) ? 'none' : 'set' ) . '|rows:' . $hits;
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_notes'] ) ) {
+			$notes = wc_get_order_notes( array( 'order_id' => absint( $_GET['qtdesk_notes'] ) ) );
+			echo 'notes:' . implode( '@@', wp_list_pluck( $notes, 'content' ) );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_taxoff'] ) || isset( $_GET['qtdesk_taxon'] ) ) {
+			global $wpdb;
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}woocommerce_tax_rates" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}woocommerce_tax_rate_locations" );
+			update_option( 'woocommerce_calc_taxes', 'no' );
+			update_option( 'woocommerce_prices_include_tax', 'no' );
+			update_option( 'woocommerce_default_country', 'GB' );
+			update_option( 'woocommerce_adjust_non_base_location_prices', 'yes' );
+			if ( isset( $_GET['qtdesk_taxon'] ) ) {
+				// Mode "excl": 20% everywhere, prices without tax. Mode "incl": shop in Switzerland (8.1%), prices with tax, Germany 19%.
+				update_option( 'woocommerce_calc_taxes', 'yes' );
+				$rates = array( array( '', '20.0000', 'VAT' ) );
+				if ( 'incl' === $_GET['qtdesk_taxon'] ) {
+					update_option( 'woocommerce_prices_include_tax', 'yes' );
+					update_option( 'woocommerce_default_country', 'CH' );
+					update_option( 'woocommerce_adjust_non_base_location_prices', ! empty( $_GET['keep'] ) ? 'no' : 'yes' );
+					$rates = array( array( 'CH', '8.1000', 'CH VAT' ), array( 'DE', '19.0000', 'DE VAT' ) );
+				}
+				foreach ( $rates as $r ) {
+					WC_Tax::_insert_tax_rate( array( 'tax_rate_country' => $r[0], 'tax_rate' => $r[1], 'tax_rate_name' => $r[2], 'tax_rate_priority' => 1, 'tax_rate_compound' => 0, 'tax_rate_shipping' => 1, 'tax_rate_order' => 1, 'tax_rate_class' => '' ) );
+				}
+			}
+			WC_Cache_Helper::invalidate_cache_group( 'taxes' );
+			echo 'tax set';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_edit'] ) ) {
+			// Like a shop owner: cheaper line, shipping added, no "Recalculate" pressed.
+			$o     = wc_get_order( absint( $_GET['qtdesk_edit'] ) );
+			$items = $o->get_items();
+			$item  = reset( $items );
+			$item->set_subtotal( 240 );
+			$item->set_total( 240 );
+			$item->save();
+			$ship = new WC_Order_Item_Shipping();
+			$ship->set_method_title( 'Quote shipping' );
+			$ship->set_total( 50 );
+			$o->add_item( $ship );
+			$o->save();
+			echo 'edited';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_core_cancel'] ) ) {
+			// WooCommerce's own "cancel unpaid orders" job, with the order untouched for an hour.
+			update_option( 'woocommerce_hold_stock_minutes', 1 );
+			$o = wc_get_order( absint( $_GET['qtdesk_core_cancel'] ) );
+			$o->set_date_modified( time() - HOUR_IN_SECONDS );
+			$o->save();
+			wc_cancel_unpaid_orders();
+			echo 'core ran';
+			exit;
+		}
 		if ( isset( $_GET['qtdesk_sweep'] ) ) {
 			if ( ! empty( $_GET['defer'] ) ) {
 				add_filter( 'woocommerce_defer_transactional_emails', '__return_true' );
@@ -249,6 +362,20 @@ add_filter(
 add_action(
 	'wp_loaded',
 	function () {
+		if ( isset( $_GET['qtdesk_checkout_total'] ) ) {
+			// What a real checkout of the current cart would charge for a German customer.
+			WC()->customer->set_billing_country( 'DE' );
+			WC()->customer->set_shipping_country( 'DE' );
+			WC()->customer->set_billing_postcode( '10115' );
+			WC()->customer->set_shipping_postcode( '10115' );
+			WC()->cart->calculate_totals();
+			$data     = array( 'billing_first_name' => 'Real', 'billing_last_name' => 'Checkout', 'billing_email' => 'real@example.com', 'billing_country' => 'DE', 'billing_postcode' => '10115', 'billing_address_1' => 'Strasse 1', 'billing_city' => 'Berlin', 'payment_method' => '', 'shipping_method' => array(), 'ship_to_different_address' => 0 );
+			$order_id = WC()->checkout()->create_order( $data );
+			$real     = wc_get_order( $order_id );
+			echo 'real:' . $real->get_total();
+			$real->delete( true );
+			exit;
+		}
 		if ( isset( $_GET['qtdesk_coupon'] ) && function_exists( 'WC' ) && WC()->cart ) {
 			WC()->cart->add_discount( sanitize_text_field( wp_unslash( $_GET['qtdesk_coupon'] ) ) );
 		}
