@@ -20,8 +20,8 @@ class Qtdesk_Email_Received extends WC_Email {
 		$this->id             = 'qtdesk_received';
 		$this->title          = __( 'Quote request received', 'quote-desk-for-woocommerce' );
 		$this->description    = __( 'Sent to the customer to confirm that their quote request arrived.', 'quote-desk-for-woocommerce' );
-		$this->template_html  = 'emails/customer-received.php';
-		$this->template_plain = 'emails/plain/customer-received.php';
+		$this->template_html  = 'emails/qtdesk-customer-received.php';
+		$this->template_plain = 'emails/plain/qtdesk-customer-received.php';
 		$this->template_base  = QTDESK_PATH . 'templates/';
 		$this->placeholders   = array( '{order_number}' => '' );
 		$this->customer_email = true;

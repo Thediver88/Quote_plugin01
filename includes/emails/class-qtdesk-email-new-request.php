@@ -26,8 +26,8 @@ class Qtdesk_Email_New_Request extends WC_Email {
 		$this->id             = 'qtdesk_new_request';
 		$this->title          = __( 'New quote request', 'quote-desk-for-woocommerce' );
 		$this->description    = __( 'Sent to the shop when a customer asks for a quote.', 'quote-desk-for-woocommerce' );
-		$this->template_html  = 'emails/admin-new-request.php';
-		$this->template_plain = 'emails/plain/admin-new-request.php';
+		$this->template_html  = 'emails/qtdesk-admin-new-request.php';
+		$this->template_plain = 'emails/plain/qtdesk-admin-new-request.php';
 		$this->template_base  = QTDESK_PATH . 'templates/';
 		$this->placeholders   = array( '{order_number}' => '' );
 		$this->customer_email = false;
@@ -81,16 +81,16 @@ class Qtdesk_Email_New_Request extends WC_Email {
 	public function trigger( $order, $overflow = false ) {
 		$this->setup_locale();
 		$this->overflow = (bool) $overflow;
-		if ( $this->overflow ) {
-			if ( get_transient( 'qtdesk_overflow_notice' ) ) {
-				$this->restore_locale();
-				return;
-			}
-			set_transient( 'qtdesk_overflow_notice', 1, HOUR_IN_SECONDS );
+		if ( $this->overflow && get_transient( 'qtdesk_overflow_notice' ) ) {
+			$this->restore_locale();
+			return;
 		}
 		$this->object                         = $order;
 		$this->placeholders['{order_number}'] = $order->get_order_number();
 		if ( $this->is_enabled() && $this->get_recipient() ) {
+			if ( $this->overflow ) {
+				set_transient( 'qtdesk_overflow_notice', 1, HOUR_IN_SECONDS );
+			}
 			$this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
 		}
 		$this->restore_locale();

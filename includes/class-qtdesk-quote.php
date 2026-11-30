@@ -101,6 +101,11 @@ class Qtdesk_Quote {
 		}
 		// Taxes are always worked out again, so edits to lines or shipping are taxed correctly.
 		$order->calculate_totals( true );
+		if ( ! is_email( $order->get_billing_email() ) ) {
+			$order->add_order_note( __( 'The quote was not sent: the order has no valid customer email address.', 'quote-desk-for-woocommerce' ) );
+			$order->save();
+			return;
+		}
 		if ( (float) $order->get_total() <= 0 ) {
 			// Nothing to pay means no pay link: keep the request open and tell the shop why.
 			$order->add_order_note( __( 'The quote was not sent: the total is zero. Set the prices first, then send it again.', 'quote-desk-for-woocommerce' ) );
