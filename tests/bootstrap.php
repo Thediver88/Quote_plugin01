@@ -47,6 +47,15 @@ function is_email( $email ) {
 }
 
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-settings.php';
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 3600 );
+}
+if ( ! defined( 'DAY_IN_SECONDS' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+}
+class WC_Order {} // phpcs:ignore -- Stand-in so the type checks in Qtdesk_Quote can load.
+require_once dirname( __DIR__ ) . '/includes/class-qtdesk-quote.php';
+require_once dirname( __DIR__ ) . '/includes/class-qtdesk-sweep.php';
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-limits.php';
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-request.php';
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-status.php';
