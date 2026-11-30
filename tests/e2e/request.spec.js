@@ -484,3 +484,50 @@ test.describe( 'Uninstall', () => {
 		await page.goto( '/?qtdesk_restore=1' ); // Put the test store back for any later tests.
 	} );
 } );
+
+test.describe( 'Taxes on quotes', () => {
+	test.afterEach( async ( { page } ) => {
+		await page.goto( '/?qtdesk_taxoff=1' );
+	} );
+
+	const sendFromAdmin = async ( page, id ) => {
+		await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+		await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+		await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+	};
+
+	test( 'exclusive 20% tax with a coupon in the cart; after the shop edits a line and adds shipping, Send quote taxes the new amounts', async ( { page } ) => {
+		await resetCounter( page );
+		await page.goto( '/?qtdesk_taxon=excl' );
+		await addTile( page, '10' ); // 10 x 30 = 300 net.
+		await page.goto( '/?qtdesk_coupon=save10' );
+		await submitRequest( page, { email: 'coupon@example.com', name: 'Tax Excl' } );
+		const id = await orderId( page, 'coupon@example.com' );
+		// The quote ignores the coupon: 300 + 20% = 360.
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'total:360' );
+
+		await adminLogin( page );
+		await page.goto( '/?qtdesk_edit=' + id );
+		await sendFromAdmin( page, id );
+		// (240 + 50 shipping) x 20% = 58 tax; 290 + 58 = 348.
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'total:348' );
+	} );
+
+	for ( const keep of [ false, true ] ) {
+		test( `inclusive prices, shop in Switzerland, customer in Germany, location-adjusted prices ${ keep ? 'OFF' : 'ON' }: quote and Send quote equal a real checkout`, async ( { page } ) => {
+			await resetCounter( page );
+			await page.goto( '/?qtdesk_taxon=incl' + ( keep ? '&keep=1' : '' ) );
+			await addTile( page, '1' );
+			const real = ( await text( page, 'qtdesk_checkout_total=1' ) ).replace( 'real:', '' );
+			expect( Number( real ) ).toBeGreaterThan( 0 );
+			await submitRequest( page, { email: 'plank@example.com', name: 'Tax Incl', country: 'DE', postcode: '10115', address: 'Strasse 1' } );
+			const id = await orderId( page, 'plank@example.com' );
+			const quoted = ( await text( page, 'qtdesk_state=' + id ) ).match( /total:([\d.]+)/ )[ 1 ];
+			expect( Number( quoted ) ).toBeCloseTo( Number( real ), 2 );
+			await adminLogin( page );
+			await sendFromAdmin( page, id );
+			const sent = ( await text( page, 'qtdesk_state=' + id ) ).match( /total:([\d.]+)/ )[ 1 ];
+			expect( Number( sent ) ).toBeCloseTo( Number( real ), 2 );
+		} );
+	}
+} );
