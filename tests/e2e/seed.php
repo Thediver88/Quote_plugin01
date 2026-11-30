@@ -169,6 +169,31 @@ add_action(
 			echo 'aged';
 			exit;
 		}
+		if ( isset( $_GET['qtdesk_uninstall'] ) ) {
+			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+				define( 'WP_UNINSTALL_PLUGIN', 'quote-desk-for-woocommerce/quote-desk-for-woocommerce.php' );
+			}
+			include QTDESK_PATH . 'uninstall.php';
+			echo 'uninstalled';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_restore'] ) ) {
+			Qtdesk_Request::create_page();
+			update_option( 'qtdesk_global_cap', 30 );
+			echo 'restored';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_info'] ) ) {
+			global $wpdb;
+			$hits = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'qtdesk\\_hits\\_%' OR option_name LIKE '\\_transient\\_qtdesk\\_%'" );
+			echo 'page:' . ( get_page_by_path( 'request-a-quote' ) ? 1 : 0 ) . '|cap:' . ( false === get_option( 'qtdesk_global_cap', false ) ? 'none' : 'set' ) . '|rows:' . $hits;
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_notes'] ) ) {
+			$notes = wc_get_order_notes( array( 'order_id' => absint( $_GET['qtdesk_notes'] ) ) );
+			echo 'notes:' . implode( '@@', wp_list_pluck( $notes, 'content' ) );
+			exit;
+		}
 		if ( isset( $_GET['qtdesk_sweep'] ) ) {
 			if ( ! empty( $_GET['defer'] ) ) {
 				add_filter( 'woocommerce_defer_transactional_emails', '__return_true' );

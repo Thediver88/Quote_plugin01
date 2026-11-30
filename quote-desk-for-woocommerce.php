@@ -2,7 +2,7 @@
 /**
  * Plugin Name:          Quote Desk for WooCommerce
  * Description:          Let shoppers request a quote for large or made-to-measure tile, flooring and fabric orders.
- * Version:              0.1.0
+ * Version:              1.0.0
  * Requires at least:    6.9
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'QTDESK_VERSION', '0.1.0' );
+define( 'QTDESK_VERSION', '1.0.0' );
 define( 'QTDESK_FILE', __FILE__ );
 define( 'QTDESK_PATH', plugin_dir_path( __FILE__ ) );
 define( 'QTDESK_URL', plugin_dir_url( __FILE__ ) );
@@ -50,11 +50,13 @@ add_action(
 		require_once QTDESK_PATH . 'includes/class-qtdesk-quote.php';
 		require_once QTDESK_PATH . 'includes/class-qtdesk-sweep.php';
 		require_once QTDESK_PATH . 'includes/class-qtdesk-emails.php';
+		require_once QTDESK_PATH . 'includes/class-qtdesk-privacy.php';
 		Qtdesk_Request::init();
 		Qtdesk_Cart_Link::init();
 		Qtdesk_Quote::init();
 		Qtdesk_Sweep::init();
 		Qtdesk_Emails::init();
+		Qtdesk_Privacy::init();
 		if ( is_admin() ) {
 			require_once QTDESK_PATH . 'includes/class-qtdesk-admin.php';
 			Qtdesk_Admin::init();

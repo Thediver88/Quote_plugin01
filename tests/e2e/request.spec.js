@@ -449,3 +449,38 @@ test.describe( 'Daily clean-up', () => {
 		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
 	} );
 } );
+
+test.describe( 'Uninstall', () => {
+	test( 'cancels what is open without emails, notes valid quotes, removes the plugin data, keeps every order', async ( { page } ) => {
+		await resetCounter( page );
+		const ids = {};
+		for ( const [ key, email ] of [ [ 'open', 'sweep@example.com' ], [ 'valid', 'quote@example.com' ], [ 'expired', 'mail@example.com' ] ] ) {
+			await addTile( page, '2' );
+			await submitRequest( page, { email, name: 'Uninstall ' + key } );
+			ids[ key ] = await orderId( page, email );
+		}
+		await adminLogin( page );
+		for ( const id of [ ids.valid, ids.expired ] ) {
+			await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+			await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+			await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		}
+		await page.goto( '/?qtdesk_expire=' + ids.expired );
+		await page.goto( '/?qtdesk_set_cap=7' );
+		expect( await text( page, 'qtdesk_info=1' ) ).toMatch( /page:1\|cap:set\|rows:[1-9]/ );
+
+		await page.goto( '/?qtdesk_uninstall=1' );
+
+		expect( await text( page, 'qtdesk_state=' + ids.open ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.expired ) ).toContain( 'state:cancelled' );
+		const valid = await text( page, 'qtdesk_state=' + ids.valid );
+		expect( valid ).toContain( 'state:pending' );
+		expect( valid ).toContain( 'expires:0' );
+		expect( await text( page, 'qtdesk_notes=' + ids.valid ) ).toContain( 'no longer expires' );
+		expect( await text( page, 'qtdesk_info=1' ) ).toContain( 'page:0|cap:none|rows:0' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
+
+		await page.goto( '/?qtdesk_restore=1' ); // Put the test store back for any later tests.
+	} );
+} );
