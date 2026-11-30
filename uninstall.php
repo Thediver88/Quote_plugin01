@@ -138,7 +138,12 @@ $qtdesk_clean_site = static function () {
 };
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $qtdesk_site_id ) {
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $qtdesk_site_id ) {
 		switch_to_blog( $qtdesk_site_id );
 		$qtdesk_clean_site();
 		restore_current_blog();
