@@ -38,7 +38,8 @@ $qtdesk_clean_site = static function () {
 		$now = time();
 
 		// 1. Unanswered requests: cancel, a batch at a time (they leave the list once cancelled).
-		do {
+		$more = true;
+		while ( $more ) {
 			$requests = wc_get_orders(
 				array(
 					'status' => array( 'qtdesk-requested' ),
@@ -48,12 +49,14 @@ $qtdesk_clean_site = static function () {
 			foreach ( $requests as $order ) {
 				$order->update_status( 'cancelled', __( 'Quote request cancelled because Quote Desk was uninstalled.', 'quote-desk-for-woocommerce' ) );
 			}
-		} while ( count( $requests ) >= 100 );
+			$more = count( $requests ) >= 100;
+		}
 
 		// 2. Sent quotes: expired ones are cancelled, valid ones get a note. Collect the IDs first.
 		$ids  = array();
 		$page = 1;
-		do {
+		$more = true;
+		while ( $more ) {
 			$batch = wc_get_orders(
 				array(
 					'status'     => array( 'pending', 'failed' ),
@@ -69,8 +72,9 @@ $qtdesk_clean_site = static function () {
 				)
 			);
 			$ids   = array_merge( $ids, $batch );
+			$more  = count( $batch ) >= 100;
 			++$page;
-		} while ( count( $batch ) >= 100 );
+		}
 
 		foreach ( $ids as $order_id ) {
 			$order = wc_get_order( $order_id );
