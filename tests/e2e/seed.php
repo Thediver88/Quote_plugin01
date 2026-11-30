@@ -173,7 +173,8 @@ add_action(
 		if ( isset( $_GET['qtdesk_mails'] ) ) {
 			$rows = array();
 			foreach ( (array) get_option( 'qtdesk_test_mails', array() ) as $m ) {
-				$rows[] = $m['to'] . '|' . $m['subject'] . '|' . preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m['message'] ) );
+				preg_match_all( '/href="([^"]+)"/', $m['message'], $links );
+				$rows[] = $m['to'] . '|' . $m['subject'] . '|' . preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m['message'] ) ) . ' LINKS ' . implode( ' ', $links[1] );
 			}
 			echo 'mails:' . implode( '@@', $rows );
 			exit;
