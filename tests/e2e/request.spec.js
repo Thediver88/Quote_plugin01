@@ -138,27 +138,112 @@ test.describe( 'Request form', () => {
 	} );
 } );
 
+async function dump( page ) {
+	await page.goto( '/?qtdesk_dump=1' );
+	return ( await page.locator( 'body' ).innerText() ).split( '@@' );
+}
+
+async function userLogin( page, user ) {
+	await page.goto( '/wp-login.php' );
+	await page.locator( '#user_login' ).fill( user );
+	await page.locator( '#user_pass' ).fill( 'password' );
+	await page.locator( '#wp-submit' ).click();
+	await page.waitForLoadState( 'load' );
+}
+
 test.describe( 'Double submit', () => {
-	test( 'the same form sent twice makes one order', async ( { page } ) => {
+	test( 'the same form sent again with the same cart makes one order and leaves the cart alone', async ( { page } ) => {
 		await resetCounter( page );
-		await addTile( page );
+		await addTile( page, '2' );
 		await page.goto( '/request-a-quote/' );
 		await page.locator( '#qtdesk-name' ).fill( 'Dora Double' );
 		await page.locator( '#qtdesk-email' ).fill( 'double@example.com' );
 		await page.locator( '#qtdesk-address' ).fill( 'Twice Street 2' );
 		await page.locator( '#qtdesk-postcode' ).fill( 'SW1A 1AA' );
 		await page.locator( '#qtdesk-country' ).selectOption( 'GB' );
-		await page.evaluate( async () => {
-			const form = document.querySelector( 'form.qtdesk-form' );
-			const data = new URLSearchParams( new FormData( form ) );
+		const body = await page.evaluate( () => {
+			const data = new URLSearchParams( new FormData( document.querySelector( 'form.qtdesk-form' ) ) );
 			data.set( 'qtdesk_submit', '1' );
-			const send = () => fetch( form.action || location.href, { method: 'POST', body: data, credentials: 'same-origin', redirect: 'manual' } );
-			await send();
-			await send();
+			return data.toString();
 		} );
-		await page.goto( '/?qtdesk_dump=1' );
-		const text = await page.locator( 'body' ).innerText();
-		expect( text.split( 'double@example.com' ).length - 1 ).toBe( 1 );
+		const post = () => page.request.post( '/request-a-quote/', { data: body, headers: { 'content-type': 'application/x-www-form-urlencoded' }, maxRedirects: 0 } );
+		await post(); // First send: the order is made and the cart emptied.
+		await addTile( page, '2' ); // The shopper puts the same things back and sends the very same form (a reload or a second click).
+		await post();
+		const orders = ( await dump( page ) ).filter( ( o ) => o.includes( 'double@example.com' ) );
+		expect( orders.length ).toBe( 1 );
+		await page.goto( '/classic-cart/' );
+		await expect( page.locator( '.cart_item' ) ).toHaveCount( 1 ); // The second send was recognised and did not empty the cart.
+	} );
+
+	test( 'the send button is switched off after the click', async ( { page } ) => {
+		await addTile( page );
+		await page.goto( '/request-a-quote/' );
+		await page.locator( '#qtdesk-name' ).fill( 'Only A Name' );
+		await page.evaluate( () => {
+			document.querySelector( 'form.qtdesk-form' ).addEventListener( 'submit', ( e ) => e.preventDefault() );
+		} );
+		await page.locator( 'button[name="qtdesk_submit"]' ).click();
+		await expect( page.locator( 'button[name="qtdesk_submit"]' ) ).toBeDisabled();
+	} );
+} );
+
+test.describe( 'Order contents', () => {
+	test( 'a variation chosen from "Any" keeps the shopper\'s choice', async ( { page } ) => {
+		await resetCounter( page );
+		await page.goto( '/?qtdesk_ids=1' );
+		const [ , parent, variation ] = ( await page.locator( 'body' ).innerText() ).trim().split( ':' );
+		await page.goto( `/?add-to-cart=${ parent }&variation_id=${ variation }&attribute_finish=Smoked&quantity=1` );
+		await submitRequest( page, { email: 'plank@example.com', name: 'Pia Plank' } );
+		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		const order = ( await dump( page ) ).find( ( o ) => o.includes( 'plank@example.com' ) );
+		expect( order ).toContain( 'Sample Plank' );
+		expect( order ).toContain( 'Finish=Smoked' );
+	} );
+
+	test( 'coupons are only noted on the quote and not used up', async ( { page } ) => {
+		await resetCounter( page );
+		await addTile( page, '2' );
+		await page.goto( '/?qtdesk_coupon=save10' );
+		await submitRequest( page, { email: 'coupon@example.com', name: 'Cora Coupon' } );
+		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		const order = ( await dump( page ) ).find( ( o ) => o.includes( 'coupon@example.com' ) );
+		expect( order ).toContain( 'save10' ); // In an order note.
+		expect( order ).toContain( 'not applied' );
+		await page.goto( '/?qtdesk_usage=1' );
+		await expect( page.locator( 'body' ) ).toContainText( 'usage:0' );
+	} );
+} );
+
+test.describe( 'Per-address limits', () => {
+	test( 'one e-mail address can send three requests an hour, the fourth is refused', async ( { page } ) => {
+		await resetCounter( page );
+		for ( const qty of [ '1', '2', '3' ] ) {
+			await addTile( page, qty ); // A different cart each time, so none is mistaken for a double click.
+			await submitRequest( page, { email: 'limit@example.com' } );
+			await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		}
+		await addTile( page, '4' );
+		await submitRequest( page, { email: 'limit@example.com' } );
+		await expect( page.locator( '#qtdesk-errors' ) ).toContainText( 'several requests' );
+		expect( ( await dump( page ) ).filter( ( o ) => o.includes( 'limit@example.com' ) ).length ).toBe( 3 );
+		await resetCounter( page );
+	} );
+
+	test( 'a paying customer is not tagged as overflow when the shop-wide cap is reached', async ( { page } ) => {
+		await resetCounter( page );
+		await page.goto( '/?qtdesk_set_cap=1' );
+		await addTile( page, '1' );
+		await submitRequest( page, { email: 'guest1@example.com' } ); // Uses up the cap of 1.
+		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		await userLogin( page, 'payer' );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'payer@example.com' } );
+		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		const rows = await dump( page );
+		expect( rows.find( ( o ) => o.includes( 'payer@example.com' ) ) ).toContain( 'payer@example.com|qtdesk||1|GB' ); // No overflow tag.
+		await page.goto( '/?qtdesk_set_cap=30' );
+		await resetCounter( page );
 	} );
 } );
 

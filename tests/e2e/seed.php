@@ -70,6 +70,45 @@ $method      = WC_Shipping_Zones::get_shipping_method( $instance_id );
 update_option( $method->get_instance_option_key(), array( 'title' => 'Flat rate', 'tax_status' => 'none', 'cost' => '5', ) );
 
 
+// A variable product whose only variation takes "Any" finish: the shopper's choice must survive into the order.
+qtdesk_seed_clean( 'QD-PLANK' );
+$plank = new WC_Product_Variable();
+$plank->set_name( 'Sample Plank' );
+$plank->set_slug( 'sample-plank' );
+$plank->set_sku( 'QD-PLANK' );
+$finish = new WC_Product_Attribute();
+$finish->set_name( 'Finish' );
+$finish->set_options( array( 'Natural', 'Smoked' ) );
+$finish->set_visible( true );
+$finish->set_variation( true );
+$plank->set_attributes( array( $finish ) );
+$plank->set_status( 'publish' );
+$plank->save();
+$plank_var = new WC_Product_Variation();
+$plank_var->set_parent_id( $plank->get_id() );
+$plank_var->set_attributes( array( 'finish' => '' ) );
+$plank_var->set_regular_price( '40' );
+$plank_var->set_status( 'publish' );
+$plank_var->save();
+WC_Product_Variable::sync( $plank->get_id() );
+
+// A percentage coupon (the quote must not use it up) and a paying customer.
+$old_coupon = wc_get_coupon_id_by_code( 'save10' );
+if ( $old_coupon ) {
+	wp_delete_post( $old_coupon, true );
+}
+$coupon = new WC_Coupon();
+$coupon->set_code( 'save10' );
+$coupon->set_discount_type( 'percent' );
+$coupon->set_amount( '10' );
+$coupon->save();
+
+$payer = get_user_by( 'login', 'payer' );
+$payer_id = $payer ? $payer->ID : wp_insert_user( array( 'user_login' => 'payer', 'user_pass' => 'password', 'user_email' => 'payer@example.com', 'role' => 'customer' ) );
+$payer_customer = new WC_Customer( $payer_id );
+$payer_customer->set_is_paying_customer( true );
+$payer_customer->save();
+
 // A quote request, as the request form will create it later.
 foreach ( wc_get_orders( array( 'billing_email' => 'buyer@example.com', 'limit' => -1 ) ) as $old_order ) {
 	$old_order->delete( true );
@@ -95,10 +134,26 @@ add_action(
 		if ( isset( $_GET['qtdesk_reset_counter'] ) ) {
 			global $wpdb;
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'qtdesk\\_hits\\_%'" );
-			foreach ( array( 'lines@example.com', 'cap1@example.com', 'cap2@example.com', 'cap3@example.com', 'ada@example.com', 'block@example.com', 'paying@example.com', 'double@example.com' ) as $mail ) {
+			foreach ( array( 'lines@example.com', 'cap1@example.com', 'cap2@example.com', 'cap3@example.com', 'ada@example.com', 'block@example.com', 'paying@example.com', 'double@example.com', 'plank@example.com', 'coupon@example.com', 'limit@example.com', 'guest1@example.com', 'payer@example.com' ) as $mail ) {
 				delete_transient( 'qtdesk_email_' . substr( hash_hmac( 'sha256', strtolower( $mail ), wp_salt( 'auth' ) ), 0, 32 ) );
 			}
 			echo 'counter reset';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_ids'] ) ) {
+			$p = wc_get_product( wc_get_product_id_by_sku( 'QD-PLANK' ) );
+			$c = $p->get_children();
+			echo 'ids:' . $p->get_id() . ':' . $c[0];
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_set_cap'] ) ) {
+			update_option( 'qtdesk_global_cap', (int) $_GET['qtdesk_set_cap'] );
+			echo 'cap set';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_usage'] ) ) {
+			$c = new WC_Coupon( 'save10' );
+			echo 'usage:' . (int) $c->get_usage_count();
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_bump'] ) ) {
@@ -111,12 +166,33 @@ add_action(
 		if ( isset( $_GET['qtdesk_dump'] ) ) {
 			$out = array();
 			foreach ( wc_get_orders( array( 'status' => 'qtdesk-requested', 'limit' => 20, 'orderby' => 'id', 'order' => 'ASC' ) ) as $o ) {
-				$out[] = $o->get_billing_email() . '|' . $o->get_created_via() . '|' . $o->get_meta( '_qtdesk_overflow' ) . '|' . count( $o->get_items() ) . '|' . $o->get_billing_country();
+				$items = array();
+				foreach ( $o->get_items() as $it ) {
+					$meta = array();
+					foreach ( $it->get_formatted_meta_data( '_', true ) as $md ) {
+						$meta[] = $md->display_key . '=' . wp_strip_all_tags( $md->display_value );
+					}
+					$items[] = $it->get_name() . '[' . implode( '&', $meta ) . ']';
+				}
+				$notes = array();
+				foreach ( wc_get_order_notes( array( 'order_id' => $o->get_id() ) ) as $n ) {
+					$notes[] = $n->content;
+				}
+				$out[] = $o->get_billing_email() . '|' . $o->get_created_via() . '|' . $o->get_meta( '_qtdesk_overflow' ) . '|' . count( $o->get_items() ) . '|' . $o->get_billing_country() . '|' . implode( ',', $items ) . '|' . implode( '~', $notes );
 			}
-			echo 'dump:' . implode( ';', $out );
+			echo 'dump:' . implode( '@@', $out );
 			exit;
 		}
 	}
+);
+add_action(
+	'wp_loaded',
+	function () {
+		if ( isset( $_GET['qtdesk_coupon'] ) && function_exists( 'WC' ) && WC()->cart ) {
+			WC()->cart->add_discount( sanitize_text_field( wp_unslash( $_GET['qtdesk_coupon'] ) ) );
+		}
+	},
+	30
 );
 add_action(
 	'woocommerce_check_cart_items',

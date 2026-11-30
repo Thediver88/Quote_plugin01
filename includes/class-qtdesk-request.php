@@ -236,6 +236,7 @@ class Qtdesk_Request {
 			$exempt = $user_id && ( new WC_Customer( $user_id ) )->get_is_paying_customer();
 			switch ( Qtdesk_Limits::decide( Qtdesk_Limits::bump_global(), $cap, Qtdesk_Settings::ceiling(), (bool) $exempt ) ) {
 				case 'refuse':
+					delete_transient( $once );
 					$contact = get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) );
 
 					self::$errors['form'] = sprintf(
@@ -492,6 +493,8 @@ class Qtdesk_Request {
 		) . '</p>';
 		echo '<p><button type="submit" class="button alt" name="' . esc_attr( self::ACTION ) . '" value="1">' . esc_html( Qtdesk_Settings::button_text() ) . '</button></p>';
 		echo '</form>';
+		// The button is switched off after the click (not during it, which would drop its name from the post), so a double click sends once.
+		wp_print_inline_script_tag( '(function(){var f=document.querySelector("form.qtdesk-form");if(!f){return;}var b=f.querySelector("button[name=qtdesk_submit]");f.addEventListener("submit",function(){setTimeout(function(){b.disabled=true;},0);});window.addEventListener("pageshow",function(){b.disabled=false;});}());' );
 		if ( self::$errors ) {
 			wp_print_inline_script_tag( 'var qe=document.getElementById("qtdesk-errors");if(qe){qe.focus();}' );
 		}
