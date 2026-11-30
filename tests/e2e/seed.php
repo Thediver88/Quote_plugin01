@@ -236,6 +236,16 @@ add_action(
 			echo 'edited';
 			exit;
 		}
+		if ( isset( $_GET['qtdesk_core_cancel'] ) ) {
+			// WooCommerce's own "cancel unpaid orders" job, with the order untouched for an hour.
+			update_option( 'woocommerce_hold_stock_minutes', 1 );
+			$o = wc_get_order( absint( $_GET['qtdesk_core_cancel'] ) );
+			$o->set_date_modified( time() - HOUR_IN_SECONDS );
+			$o->save();
+			wc_cancel_unpaid_orders();
+			echo 'core ran';
+			exit;
+		}
 		if ( isset( $_GET['qtdesk_sweep'] ) ) {
 			if ( ! empty( $_GET['defer'] ) ) {
 				add_filter( 'woocommerce_defer_transactional_emails', '__return_true' );

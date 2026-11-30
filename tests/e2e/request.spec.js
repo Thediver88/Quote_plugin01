@@ -531,3 +531,18 @@ test.describe( 'Taxes on quotes', () => {
 		} );
 	}
 } );
+
+test.describe( 'WooCommerce unpaid-order clean-up', () => {
+	test( 'WooCommerce does not cancel a sent quote that is waiting for payment', async ( { page } ) => {
+		await resetCounter( page );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'quote@example.com', name: 'Core Cancel' } );
+		const id = await orderId( page, 'quote@example.com' );
+		await adminLogin( page );
+		await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+		await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+		await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		await page.goto( '/?qtdesk_core_cancel=' + id );
+		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'state:pending' );
+	} );
+} );
