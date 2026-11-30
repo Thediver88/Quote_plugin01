@@ -32,7 +32,26 @@ class Qtdesk_Email_New_Request extends WC_Email {
 		$this->placeholders   = array( '{order_number}' => '' );
 		$this->customer_email = false;
 		parent::__construct();
-		$this->recipient = $this->get_option( 'recipient', get_option( 'admin_email' ) );
+		$this->recipient = $this->get_option( 'recipient' ) ? $this->get_option( 'recipient' ) : get_option( 'admin_email' );
+	}
+
+	/**
+	 * Settings: the standard email fields plus the recipient.
+	 */
+	public function init_form_fields() {
+		parent::init_form_fields();
+		$fields = array(
+			'recipient' => array(
+				'title'       => __( 'Recipient(s)', 'quote-desk-for-woocommerce' ),
+				'type'        => 'text',
+				/* translators: %s: admin email. */
+				'description' => sprintf( __( 'Enter recipients (comma separated) for this email. Defaults to %s.', 'quote-desk-for-woocommerce' ), '<code>' . esc_attr( get_option( 'admin_email' ) ) . '</code>' ),
+				'placeholder' => '',
+				'default'     => '',
+				'desc_tip'    => true,
+			),
+		);
+		$this->form_fields = array_merge( array_slice( $this->form_fields, 0, 2, true ), $fields, array_slice( $this->form_fields, 2, null, true ) );
 	}
 
 	/**

@@ -16,9 +16,14 @@ class QuoteTest extends TestCase {
 	 * Expiry is N whole days after sending, and never less than one day.
 	 */
 	public function test_expiry_from() {
-		$this->assertSame( 1000 + 14 * 86400, Qtdesk_Quote::expiry_from( 1000, 14 ) );
-		$this->assertSame( 1000 + 86400, Qtdesk_Quote::expiry_from( 1000, 0 ) );
-		$this->assertSame( 1000 + 86400, Qtdesk_Quote::expiry_from( 1000, -5 ) );
+		// 1 Jan 1970 00:16:40 UTC: the quote lasts until the end of the last day (UTC).
+		$this->assertSame( 15 * 86400 - 1, Qtdesk_Quote::expiry_from( 1000, 14 ) );
+		$this->assertSame( 2 * 86400 - 1, Qtdesk_Quote::expiry_from( 1000, 0 ) );
+		$this->assertSame( 2 * 86400 - 1, Qtdesk_Quote::expiry_from( 1000, -5 ) );
+		// In the shop's time zone (Zurich is UTC+1 in January 1970) the day ends an hour earlier in UTC.
+		$this->assertSame( 15 * 86400 - 1 - 3600, Qtdesk_Quote::expiry_from( 1000, 14, new DateTimeZone( 'Europe/Zurich' ) ) );
+		// Late on the sending day the last valid day is still the full N days later.
+		$this->assertSame( 15 * 86400 - 1, Qtdesk_Quote::expiry_from( 86399, 14 ) );
 	}
 
 	/**

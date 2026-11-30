@@ -19,7 +19,7 @@ class Qtdesk_Quote {
 	 * Hook into WooCommerce.
 	 */
 	public static function init() {
-		add_filter( 'woocommerce_order_actions', array( __CLASS__, 'add_action' ) );
+		add_filter( 'woocommerce_order_actions', array( __CLASS__, 'add_action' ), 10, 2 );
 		add_action( 'woocommerce_order_action_' . self::ACTION, array( __CLASS__, 'send' ) );
 		add_filter( 'woocommerce_order_needs_payment', array( __CLASS__, 'needs_payment' ), 10, 2 );
 		add_action( 'before_woocommerce_pay', array( __CLASS__, 'expired_notice' ) );
@@ -27,14 +27,20 @@ class Qtdesk_Quote {
 	}
 
 	/**
-	 * The expiry time for a quote sent now.
+	 * The expiry time for a quote sent now: the very end of the last valid day in the shop's time zone,
+	 * so the date shown to the customer is the last day they can still pay.
 	 *
-	 * @param int $now  Current time (Unix).
-	 * @param int $days Days the quote stays valid.
+	 * @param int               $now  Current time (Unix).
+	 * @param int               $days Days the quote stays valid.
+	 * @param DateTimeZone|null $zone Shop time zone (UTC when omitted).
 	 * @return int
 	 */
-	public static function expiry_from( $now, $days ) {
-		return (int) $now + ( max( 1, (int) $days ) * 86400 );
+	public static function expiry_from( $now, $days, $zone = null ) {
+		$date = new DateTime( '@' . (int) $now );
+		$date->setTimezone( $zone ? $zone : new DateTimeZone( 'UTC' ) );
+		$date->modify( '+' . max( 1, (int) $days ) . ' days' );
+		$date->setTime( 23, 59, 59 );
+		return $date->getTimestamp();
 	}
 
 	/**
@@ -72,11 +78,13 @@ class Qtdesk_Quote {
 	 * Offer "Send quote" on requested quotes and on quotes already sent (to send them again).
 	 *
 	 * @param array $actions Order actions.
+	 * @param mixed $order   Order (passed by recent WooCommerce versions).
 	 * @return array
 	 */
-	public static function add_action( $actions ) {
+	public static function add_action( $actions, $order = null ) {
 		global $theorder;
-		if ( self::is_quote( $theorder ) && in_array( $theorder->get_status(), array( Qtdesk_Status::SLUG, 'pending' ), true ) ) {
+		$order = $order instanceof WC_Order ? $order : $theorder;
+		if ( self::is_quote( $order ) && in_array( $order->get_status(), array( Qtdesk_Status::SLUG, 'pending' ), true ) ) {
 			$actions[ self::ACTION ] = __( 'Send quote to customer', 'quote-desk-for-woocommerce' );
 		}
 		return $actions;
@@ -93,7 +101,13 @@ class Qtdesk_Quote {
 		}
 		// Taxes are always worked out again, so edits to lines or shipping are taxed correctly.
 		$order->calculate_totals( true );
-		$expires = self::expiry_from( time(), Qtdesk_Settings::valid_days() );
+		if ( (float) $order->get_total() <= 0 ) {
+			// Nothing to pay means no pay link: keep the request open and tell the shop why.
+			$order->add_order_note( __( 'The quote was not sent: the total is zero. Set the prices first, then send it again.', 'quote-desk-for-woocommerce' ) );
+			$order->save();
+			return;
+		}
+		$expires = self::expiry_from( time(), Qtdesk_Settings::valid_days(), wp_timezone() );
 		$order->update_meta_data( self::META_EXPIRES, $expires );
 		$order->set_status( 'pending' );
 		$order->add_order_note(
@@ -138,7 +152,8 @@ class Qtdesk_Quote {
 		global $wp;
 		$order_id = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : 0;
 		$order    = $order_id ? wc_get_order( $order_id ) : false;
-		if ( self::is_quote( $order ) && self::is_expired( self::expires( $order ), time() ) ) {
+		$key      = isset( $_GET['key'] ) ? wc_clean( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check of the order key.
+		if ( self::is_quote( $order ) && is_string( $key ) && hash_equals( (string) $order->get_order_key(), $key ) && self::is_expired( self::expires( $order ), time() ) ) {
 			wc_print_notice( esc_html__( 'This quote has expired. Please contact the shop for a new one.', 'quote-desk-for-woocommerce' ), 'error' );
 		}
 	}
@@ -156,7 +171,7 @@ class Qtdesk_Quote {
 			return;
 		}
 		$expires = self::expires( $order );
-		if ( $expires <= 0 ) {
+		if ( $expires <= 0 || 'pending' !== $order->get_status() ) {
 			return;
 		}
 		/* translators: %s: date. */

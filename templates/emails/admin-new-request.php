@@ -34,7 +34,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 </ul>
 <p><?php echo esc_html( $order->get_billing_email() ); ?></p>
 <?php if ( $order->get_customer_note() ) : ?>
-	<p><strong><?php esc_html_e( 'Message:', 'quote-desk-for-woocommerce' ); ?></strong> <?php echo esc_html( $order->get_customer_note() ); ?></p>
+	<p><strong><?php esc_html_e( 'Message:', 'quote-desk-for-woocommerce' ); ?></strong> <?php echo wp_kses_post( nl2br( esc_html( $order->get_customer_note() ) ) ); ?></p>
 <?php endif; ?>
 <p><a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>"><?php esc_html_e( 'Open the request, set your prices and send the quote', 'quote-desk-for-woocommerce' ); ?></a></p>
 <?php

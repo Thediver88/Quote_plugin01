@@ -353,6 +353,9 @@ test.describe( 'Emails', () => {
 		expect( mails.filter( ( m ) => m.startsWith( 'cap1@example.com|' ) ).length ).toBe( 1 );
 		expect( mails.filter( ( m ) => m.startsWith( 'cap2@example.com|' ) ).length ).toBe( 0 );
 		expect( mails.filter( ( m ) => m.startsWith( 'cap3@example.com|' ) ).length ).toBe( 0 );
+		// Both requests above the cap together produced exactly one shop notice.
+		const overflowNotices = mails.filter( ( m ) => /New quote request/.test( m ) && /cap2|cap3/.test( m ) );
+		expect( overflowNotices.length ).toBe( 1 );
 		await page.goto( '/?qtdesk_set_cap=30' );
 		await resetCounter( page );
 	} );
@@ -415,6 +418,30 @@ test.describe( 'Daily clean-up', () => {
 		await page.goto( '/?qtdesk_sweep=1' );
 		expect( await text( page, 'qtdesk_state=' + oldId ) ).toContain( 'state:cancelled' );
 		expect( await text( page, 'qtdesk_state=' + freshId ) ).toContain( 'state:qtdesk-requested' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
+	} );
+
+	test( 'cancels expired sent quotes (also failed ones) quietly, keeps valid ones, even with deferred emails', async ( { page } ) => {
+		await resetCounter( page );
+		const ids = {};
+		for ( const [ key, email ] of [ [ 'expired', 'sweep@example.com' ], [ 'valid', 'quote@example.com' ], [ 'failed', 'mail@example.com' ] ] ) {
+			await addTile( page, '2' );
+			await submitRequest( page, { email, name: 'Sweep ' + key } );
+			ids[ key ] = await orderId( page, email );
+		}
+		await adminLogin( page );
+		for ( const id of Object.values( ids ) ) {
+			await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+			await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+			await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		}
+		await page.goto( '/?qtdesk_expire=' + ids.expired );
+		await page.goto( '/?qtdesk_expire=' + ids.failed + '&to=failed' );
+		await page.goto( '/?qtdesk_sweep=1&defer=1' );
+		expect( await text( page, 'qtdesk_state=' + ids.expired ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.failed ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.valid ) ).toContain( 'state:pending' );
 		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
 		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
 	} );

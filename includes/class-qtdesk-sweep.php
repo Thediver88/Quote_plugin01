@@ -16,18 +16,52 @@ class Qtdesk_Sweep {
 	const GROUP = 'qtdesk';
 	const BATCH = 100;
 
+	const META_AUTO = '_qtdesk_auto_cancelled';
+
 	/**
 	 * Hook into WordPress.
 	 */
 	public static function init() {
 		add_action( 'action_scheduler_init', array( __CLASS__, 'schedule' ) );
 		add_action( self::HOOK, array( __CLASS__, 'run' ) );
+		// Automatic cancellations never email the customer (or the shop), however emails are sent.
+		add_filter( 'woocommerce_email_enabled_customer_cancelled_order', array( __CLASS__, 'silence_email' ), 10, 2 );
+		add_filter( 'woocommerce_email_enabled_cancelled_order', array( __CLASS__, 'silence_email' ), 10, 2 );
+	}
+
+	/**
+	 * Switch off cancellation emails for orders the clean-up cancelled.
+	 *
+	 * @param bool  $enabled Whether the email is enabled.
+	 * @param mixed $order   Order.
+	 * @return bool
+	 */
+	public static function silence_email( $enabled, $order = null ) {
+		if ( $order instanceof WC_Order && 'yes' === $order->get_meta( self::META_AUTO ) ) {
+			return false;
+		}
+		return $enabled;
+	}
+
+	/**
+	 * Cancel an order quietly.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $note  Order note.
+	 */
+	private static function cancel( $order, $note ) {
+		$order->update_meta_data( self::META_AUTO, 'yes' );
+		$order->save();
+		$order->update_status( 'cancelled', $note );
 	}
 
 	/**
 	 * Make sure the daily action exists.
 	 */
 	public static function schedule() {
+		if ( ! is_admin() && ! wp_doing_cron() ) {
+			return; // Avoid a lookup on every shop page; the admin or cron will create it.
+		}
 		if ( function_exists( 'as_has_scheduled_action' ) && ! as_has_scheduled_action( self::HOOK, array(), self::GROUP ) ) {
 			as_schedule_recurring_action( time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, self::HOOK, array(), self::GROUP );
 		}
@@ -71,21 +105,22 @@ class Qtdesk_Sweep {
 		$now  = time();
 		$left = self::BATCH;
 
-		// These cancellations must not email the customer.
-		add_filter( 'woocommerce_email_enabled_cancelled_order', '__return_false' );
-
 		$untouched = wc_get_orders(
 			array(
 				'status'       => array( Qtdesk_Status::KEY ),
 				'limit'        => $left,
 				'date_created' => '<' . ( $now - ( Qtdesk_Settings::autocancel_days() * DAY_IN_SECONDS ) ),
-				'meta_key'     => '_qtdesk_quote', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded by status and date; one batch.
-				'meta_value'   => 'yes', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'meta_query'   => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded by status and date; one batch.
+					array(
+						'key'   => '_qtdesk_quote',
+						'value' => 'yes',
+					),
+				),
 			)
 		);
 		foreach ( $untouched as $order ) {
 			if ( self::should_cancel( $order->get_status(), 0, $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0, $now, Qtdesk_Settings::autocancel_days() ) ) {
-				$order->update_status( 'cancelled', __( 'Quote request cancelled automatically: nobody answered it in time.', 'quote-desk-for-woocommerce' ) );
+				self::cancel( $order, __( 'Quote request cancelled automatically: nobody answered it in time.', 'quote-desk-for-woocommerce' ) );
 				--$left;
 			}
 		}
@@ -111,13 +146,11 @@ class Qtdesk_Sweep {
 			);
 			foreach ( $sent as $order ) {
 				if ( self::should_cancel( $order->get_status(), Qtdesk_Quote::expires( $order ), 0, $now, 0 ) ) {
-					$order->update_status( 'cancelled', __( 'Quote cancelled automatically: it expired.', 'quote-desk-for-woocommerce' ) );
+					self::cancel( $order, __( 'Quote cancelled automatically: it expired.', 'quote-desk-for-woocommerce' ) );
 					--$left;
 				}
 			}
 		}
-
-		remove_filter( 'woocommerce_email_enabled_cancelled_order', '__return_false' );
 
 		Qtdesk_Limits::purge_old_buckets();
 

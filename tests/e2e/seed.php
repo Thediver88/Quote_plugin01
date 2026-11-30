@@ -138,6 +138,7 @@ add_action(
 				delete_transient( 'qtdesk_email_' . substr( hash_hmac( 'sha256', strtolower( $mail ), wp_salt( 'auth' ) ), 0, 32 ) );
 			}
 			delete_option( 'qtdesk_test_mails' );
+			delete_transient( 'qtdesk_overflow_notice' );
 			echo 'counter reset';
 			exit;
 		}
@@ -154,6 +155,9 @@ add_action(
 		if ( isset( $_GET['qtdesk_expire'] ) ) {
 			$o = wc_get_order( absint( $_GET['qtdesk_expire'] ) );
 			$o->update_meta_data( '_qtdesk_expires', time() - 10 );
+			if ( ! empty( $_GET['to'] ) ) {
+				$o->set_status( sanitize_key( wp_unslash( $_GET['to'] ) ) );
+			}
 			$o->save();
 			echo 'expired';
 			exit;
@@ -166,6 +170,9 @@ add_action(
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_sweep'] ) ) {
+			if ( ! empty( $_GET['defer'] ) ) {
+				add_filter( 'woocommerce_defer_transactional_emails', '__return_true' );
+			}
 			Qtdesk_Sweep::run();
 			echo 'swept';
 			exit;
