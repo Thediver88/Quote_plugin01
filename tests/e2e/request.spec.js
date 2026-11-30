@@ -205,6 +205,8 @@ test.describe( 'Order contents', () => {
 		await resetCounter( page );
 		await addTile( page, '2' );
 		await page.goto( '/?qtdesk_coupon=save10' );
+		await page.goto( '/cart/' );
+		await expect( page.locator( 'body' ) ).toContainText( /save10/i ); // The coupon really is in the cart.
 		await submitRequest( page, { email: 'coupon@example.com', name: 'Cora Coupon' } );
 		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
 		const order = ( await dump( page ) ).find( ( o ) => o.includes( 'coupon@example.com' ) );
@@ -453,6 +455,7 @@ test.describe( 'Daily clean-up', () => {
 test.describe( 'Uninstall', () => {
 	test( 'cancels what is open without emails, notes valid quotes, removes the plugin data, keeps every order', async ( { page } ) => {
 		await resetCounter( page );
+		const paid = ( await text( page, 'qtdesk_make_orders=1' ) ).replace( 'ids:', '' ).split( ',' );
 		const ids = {};
 		for ( const [ key, email ] of [ [ 'open', 'sweep@example.com' ], [ 'valid', 'quote@example.com' ], [ 'expired', 'mail@example.com' ] ] ) {
 			await addTile( page, '2' );
@@ -478,6 +481,8 @@ test.describe( 'Uninstall', () => {
 		expect( valid ).toContain( 'expires:0' );
 		expect( await text( page, 'qtdesk_notes=' + ids.valid ) ).toContain( 'no longer expires' );
 		expect( await text( page, 'qtdesk_info=1' ) ).toContain( 'page:0|cap:none|rows:0' );
+		expect( await text( page, 'qtdesk_state=' + paid[ 0 ] ) ).toContain( 'state:processing' ); // Other orders are never touched.
+		expect( await text( page, 'qtdesk_state=' + paid[ 1 ] ) ).toContain( 'state:completed' );
 		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
 		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
 
@@ -545,4 +550,30 @@ test.describe( 'WooCommerce unpaid-order clean-up', () => {
 		await page.goto( '/?qtdesk_core_cancel=' + id );
 		expect( await text( page, 'qtdesk_state=' + id ) ).toContain( 'state:pending' );
 	} );
+} );
+
+test.describe( 'Uninstall on both order storages', () => {
+	for ( const storage of [ 'legacy', 'hpos' ] ) {
+		test( `with ${ storage } storage only the open request is cancelled; paid and other orders are untouched`, async ( { page } ) => {
+			try {
+				await page.goto( '/?qtdesk_storage=' + storage );
+				await resetCounter( page );
+				const ids = ( await text( page, 'qtdesk_make_orders=1' ) ).replace( 'ids:', '' ).split( ',' );
+				await addTile( page, '2' );
+				await submitRequest( page, { email: 'sweep@example.com', name: 'Storage ' + storage } );
+				const requestId = await orderId( page, 'sweep@example.com' );
+				expect( await text( page, 'qtdesk_state=' + requestId ) ).toContain( 'state:qtdesk-requested' );
+
+				await page.goto( '/?qtdesk_uninstall=1' );
+
+				expect( await text( page, 'qtdesk_state=' + requestId ) ).toContain( 'state:cancelled' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 0 ] ) ).toContain( 'state:processing' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 1 ] ) ).toContain( 'state:completed' );
+				expect( await text( page, 'qtdesk_state=' + ids[ 2 ] ) ).toContain( 'state:pending' );
+			} finally {
+				await page.goto( '/?qtdesk_restore=1' );
+				await page.goto( '/?qtdesk_storage=hpos' );
+			}
+		} );
+	}
 } );

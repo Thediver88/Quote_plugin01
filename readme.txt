@@ -4,7 +4,6 @@ Tags: woocommerce, quote, request a quote, flooring, tile
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Requires Plugins: woocommerce
 Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -60,14 +59,14 @@ The payment page refuses expired quotes. If a payment gateway still confirms a p
 Quote Desk only trusts the connection address your server sees, because forwarded headers can be faked. If all visitors arrive from your CDN's address, the limit is skipped. You can supply the real address with the `qtdesk_client_ip` filter once you know your setup is safe.
 
 = What happens when I delete the plugin? =
-Open requests are cancelled with a note, expired quotes are cancelled, quotes that are still valid get a note that they no longer expire, and nobody is emailed. Settings, counters, scheduled actions and the request page are removed. Orders are never deleted. Delete the plugin while WooCommerce is active; otherwise the orders are left as they are. On a multisite network every site is cleaned.
+Open requests are cancelled with a note, expired quotes are cancelled, quotes that are still valid get a note that they no longer expire, and nobody is emailed. With WooCommerce active, settings, counters, scheduled actions are removed and the request page is moved to the trash. Orders are never deleted. Delete the plugin while WooCommerce is active; otherwise the orders are left as they are. On a multisite network every site is cleaned.
 
-= Does the form pre-fill my next checkout? =
-For logged-in customers the address entered in the form also updates their saved shopping session address, so the next checkout starts filled in.
+= Does the form change my customer's saved address? =
+No. The address typed into the request form is used for the quote only; a logged-in customer's saved address is left as it was.
 
 == Privacy ==
 
-Personal data lives only in the order (billing fields and the customer's message), so WooCommerce's export, erase and retention tools apply. A short-lived salted hash of the email address and the network address is kept for one hour to protect the form, then deleted. Suggested policy text is added under Settings > Privacy. Nothing is sent to other websites.
+Personal data lives only in the order (billing fields and the customer's message), so WooCommerce's export, erase and retention tools apply. Short-lived one-way hashes of the email address and, where available, the network address are kept for up to one hour to protect the form, then deleted. Suggested policy text is added under Settings > Privacy. Nothing is sent to other websites.
 
 == Changelog ==
 

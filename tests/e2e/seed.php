@@ -173,8 +173,31 @@ add_action(
 			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 				define( 'WP_UNINSTALL_PLUGIN', 'quote-desk-for-woocommerce/quote-desk-for-woocommerce.php' );
 			}
+			// Mimic a plugin that is not loaded: its status is unknown to WordPress and WooCommerce.
+			global $wp_post_statuses;
+			unset( $wp_post_statuses['wc-qtdesk-requested'] );
+			remove_filter( 'wc_order_statuses', array( 'Qtdesk_Status', 'add_to_list' ) );
 			include QTDESK_PATH . 'uninstall.php';
 			echo 'uninstalled';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_storage'] ) ) {
+			update_option( 'woocommerce_custom_orders_table_data_sync_enabled', 'no' );
+			update_option( 'woocommerce_custom_orders_table_enabled', 'legacy' === $_GET['qtdesk_storage'] ? 'no' : 'yes' );
+			echo 'storage:' . sanitize_key( $_GET['qtdesk_storage'] );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_make_orders'] ) ) {
+			$ids = array();
+			foreach ( array( 'processing', 'completed', 'pending' ) as $status ) {
+				$o = wc_create_order( array( 'status' => $status ) );
+				$o->add_product( wc_get_product( wc_get_product_id_by_sku( 'QD-TILE' ) ), 1 );
+				$o->calculate_totals();
+				$o->set_status( $status );
+				$o->save();
+				$ids[] = $o->get_id();
+			}
+			echo 'ids:' . implode( ',', $ids );
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_restore'] ) ) {

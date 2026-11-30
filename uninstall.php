@@ -29,27 +29,44 @@ $qtdesk_clean_site = static function () {
 		add_filter( 'woocommerce_email_enabled_customer_cancelled_order', '__return_false' );
 		add_filter( 'woocommerce_email_enabled_cancelled_order', '__return_false' );
 
-		// The plugin is not loaded during uninstall: make its order status known to WooCommerce.
+		// The plugin is not loaded during uninstall: make its order status known to WordPress and
+		// WooCommerce. Without it a legacy-storage query would drop the unknown status and match every order.
 		if ( ! class_exists( 'Qtdesk_Status' ) ) {
 			require_once plugin_dir_path( __FILE__ ) . 'includes/class-qtdesk-status.php';
-			Qtdesk_Status::init();
+		}
+		if ( ! has_filter( 'wc_order_statuses', array( 'Qtdesk_Status', 'add_to_list' ) ) ) {
+			add_filter( 'wc_order_statuses', array( 'Qtdesk_Status', 'add_to_list' ) );
+		}
+		foreach ( Qtdesk_Status::register_post_status( array() ) as $qtdesk_key => $qtdesk_args ) {
+			if ( ! get_post_status_object( $qtdesk_key ) ) {
+				register_post_status( $qtdesk_key, $qtdesk_args );
+			}
 		}
 
 		$now = time();
 
-		// 1. Unanswered requests: cancel, a batch at a time (they leave the list once cancelled).
-		$more = true;
+		// 1. Unanswered requests. Collect the IDs first, then re-check every order before touching it.
+		$request_ids = array();
+		$page        = 1;
+		$more        = true;
 		while ( $more ) {
-			$requests = wc_get_orders(
+			$batch       = wc_get_orders(
 				array(
 					'status' => array( 'qtdesk-requested' ),
 					'limit'  => 100,
+					'paged'  => $page,
+					'return' => 'ids',
 				)
 			);
-			foreach ( $requests as $order ) {
+			$request_ids = array_merge( $request_ids, $batch );
+			$more        = count( $batch ) >= 100;
+			++$page;
+		}
+		foreach ( $request_ids as $order_id ) {
+			$order = wc_get_order( $order_id );
+			if ( $order && $order->has_status( 'qtdesk-requested' ) && 'yes' === $order->get_meta( '_qtdesk_quote' ) ) {
 				$order->update_status( 'cancelled', __( 'Quote request cancelled because Quote Desk was uninstalled.', 'quote-desk-for-woocommerce' ) );
 			}
-			$more = count( $requests ) >= 100;
 		}
 
 		// 2. Sent quotes: expired ones are cancelled, valid ones get a note. Collect the IDs first.
@@ -78,7 +95,7 @@ $qtdesk_clean_site = static function () {
 
 		foreach ( $ids as $order_id ) {
 			$order = wc_get_order( $order_id );
-			if ( ! $order ) {
+			if ( ! $order || 'yes' !== $order->get_meta( '_qtdesk_quote' ) || ! $order->has_status( array( 'pending', 'failed' ) ) ) {
 				continue;
 			}
 			$expires = (int) $order->get_meta( '_qtdesk_expires' );
@@ -102,7 +119,7 @@ $qtdesk_clean_site = static function () {
 	if ( $page_id > 0 ) {
 		$page = get_post( $page_id );
 		if ( $page && 'page' === $page->post_type && has_shortcode( $page->post_content, 'qtdesk_request' ) ) {
-			wp_delete_post( $page_id, true );
+			wp_trash_post( $page_id );
 		}
 	}
 
@@ -121,7 +138,7 @@ $qtdesk_clean_site = static function () {
 };
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $qtdesk_site_id ) {
+	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $qtdesk_site_id ) {
 		switch_to_blog( $qtdesk_site_id );
 		$qtdesk_clean_site();
 		restore_current_blog();
