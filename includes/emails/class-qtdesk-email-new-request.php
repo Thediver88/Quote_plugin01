@@ -40,7 +40,7 @@ class Qtdesk_Email_New_Request extends WC_Email {
 	 */
 	public function init_form_fields() {
 		parent::init_form_fields();
-		$fields = array(
+		$fields            = array(
 			'recipient' => array(
 				'title'       => __( 'Recipient(s)', 'quote-desk-for-woocommerce' ),
 				'type'        => 'text',

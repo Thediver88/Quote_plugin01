@@ -152,7 +152,7 @@ class Qtdesk_Quote {
 		global $wp;
 		$order_id = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : 0;
 		$order    = $order_id ? wc_get_order( $order_id ) : false;
-		$key      = isset( $_GET['key'] ) ? wc_clean( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check of the order key.
+		$key      = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check of the order key.
 		if ( self::is_quote( $order ) && is_string( $key ) && hash_equals( (string) $order->get_order_key(), $key ) && self::is_expired( self::expires( $order ), time() ) ) {
 			wc_print_notice( esc_html__( 'This quote has expired. Please contact the shop for a new one.', 'quote-desk-for-woocommerce' ), 'error' );
 		}
