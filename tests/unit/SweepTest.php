@@ -51,4 +51,26 @@ class SweepTest extends TestCase {
 			$this->assertFalse( Qtdesk_Sweep::should_cancel( $status, self::NOW - 1, 1, self::NOW, 30 ), $status );
 		}
 	}
+
+	/**
+	 * Cancellation emails are switched off only for orders the clean-up cancelled.
+	 */
+	public function test_silence_email() {
+		$flagged = new class() extends WC_Order {
+			/**
+			 * Meta stand-in.
+			 *
+			 * @param string $key Key.
+			 * @return string
+			 */
+			public function get_meta( $key ) {
+				return '_qtdesk_auto_cancelled' === $key ? 'yes' : '';
+			}
+		};
+		$plain = new WC_Order();
+		$this->assertFalse( Qtdesk_Sweep::silence_email( true, $flagged ) );
+		$this->assertTrue( Qtdesk_Sweep::silence_email( true, $plain ) );
+		$this->assertTrue( Qtdesk_Sweep::silence_email( true, null ) );
+		$this->assertFalse( Qtdesk_Sweep::silence_email( false, $plain ) );
+	}
 }

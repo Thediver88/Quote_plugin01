@@ -401,6 +401,9 @@ test.describe( 'Sending a quote', () => {
 		await gp.goto( payUrl );
 		await expect( gp.locator( 'body' ) ).toContainText( 'This quote has expired' );
 		await expect( gp.locator( '#place_order' ) ).toHaveCount( 0 );
+		// Without the right order key the page does not reveal that the quote expired.
+		await gp.goto( payUrl.replace( /key=[^&]+/, 'key=wc_order_wrong' ) );
+		await expect( gp.locator( 'body' ) ).not.toContainText( 'This quote has expired' );
 		await guest.close();
 	} );
 } );

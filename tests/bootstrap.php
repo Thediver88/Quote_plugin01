@@ -53,7 +53,17 @@ if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 	define( 'DAY_IN_SECONDS', 86400 );
 }
-class WC_Order {} // phpcs:ignore -- Stand-in so the type checks in Qtdesk_Quote can load.
+class WC_Order { // phpcs:ignore -- Stand-in so the type checks in Qtdesk_Quote can load.
+	/**
+	 * Meta stand-in.
+	 *
+	 * @param string $key Key.
+	 * @return string
+	 */
+	public function get_meta( $key ) { // phpcs:ignore
+		return '';
+	}
+}
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-quote.php';
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-sweep.php';
 require_once dirname( __DIR__ ) . '/includes/class-qtdesk-limits.php';

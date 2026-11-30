@@ -27,6 +27,23 @@ class Qtdesk_Sweep {
 		// Automatic cancellations never email the customer (or the shop), however emails are sent.
 		add_filter( 'woocommerce_email_enabled_customer_cancelled_order', array( __CLASS__, 'silence_email' ), 10, 2 );
 		add_filter( 'woocommerce_email_enabled_cancelled_order', array( __CLASS__, 'silence_email' ), 10, 2 );
+		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'clear_flag' ), 10, 4 );
+	}
+
+	/**
+	 * Once a cancelled order is brought back, a later cancellation is a normal one again.
+	 *
+	 * @param int      $order_id Order ID.
+	 * @param string   $from     Old status.
+	 * @param string   $to       New status.
+	 * @param WC_Order $order    Order.
+	 */
+	public static function clear_flag( $order_id, $from, $to, $order = null ) {
+		unset( $order_id, $to );
+		if ( 'cancelled' === $from && $order instanceof WC_Order && 'yes' === $order->get_meta( self::META_AUTO ) ) {
+			$order->delete_meta_data( self::META_AUTO );
+			$order->save();
+		}
 	}
 
 	/**

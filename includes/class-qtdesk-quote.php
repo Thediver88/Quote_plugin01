@@ -109,6 +109,7 @@ class Qtdesk_Quote {
 		}
 		$expires = self::expiry_from( time(), Qtdesk_Settings::valid_days(), wp_timezone() );
 		$order->update_meta_data( self::META_EXPIRES, $expires );
+		$order->delete_meta_data( Qtdesk_Sweep::META_AUTO );
 		$order->set_status( 'pending' );
 		$order->add_order_note(
 			sprintf(
