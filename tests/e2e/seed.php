@@ -187,6 +187,10 @@ add_action(
 			echo 'storage:' . sanitize_key( $_GET['qtdesk_storage'] );
 			exit;
 		}
+		if ( isset( $_GET['qtdesk_storage_now'] ) ) {
+			echo 'hpos:' . ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'yes' : 'no' );
+			exit;
+		}
 		if ( isset( $_GET['qtdesk_make_orders'] ) ) {
 			$ids = array();
 			foreach ( array( 'processing', 'completed', 'pending' ) as $status ) {

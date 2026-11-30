@@ -557,6 +557,8 @@ test.describe( 'Uninstall on both order storages', () => {
 		test( `with ${ storage } storage only the open request is cancelled; paid and other orders are untouched`, async ( { page } ) => {
 			try {
 				await page.goto( '/?qtdesk_storage=' + storage );
+				// Prove the switch took effect, or this test would pass on the wrong storage.
+				expect( await text( page, 'qtdesk_storage_now=1' ) ).toBe( 'hpos:' + ( 'legacy' === storage ? 'no' : 'yes' ) );
 				await resetCounter( page );
 				const ids = ( await text( page, 'qtdesk_make_orders=1' ) ).replace( 'ids:', '' ).split( ',' );
 				await addTile( page, '2' );
