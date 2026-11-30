@@ -182,13 +182,17 @@ add_action(
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_storage'] ) ) {
+			if ( 'legacy' !== $_GET['qtdesk_storage'] ) {
+				// Make sure the order tables exist before switching them on.
+				wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class )->create_database_tables();
+			}
 			update_option( 'woocommerce_custom_orders_table_data_sync_enabled', 'no' );
 			update_option( 'woocommerce_custom_orders_table_enabled', 'legacy' === $_GET['qtdesk_storage'] ? 'no' : 'yes' );
 			echo 'storage:' . sanitize_key( $_GET['qtdesk_storage'] );
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_storage_now'] ) ) {
-			echo 'hpos:' . ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'yes' : 'no' );
+			echo 'hpos:' . ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'yes' : 'no' ) . '|option:' . get_option( 'woocommerce_custom_orders_table_enabled' );
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_make_orders'] ) ) {
