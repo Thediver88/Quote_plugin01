@@ -47,8 +47,14 @@ add_action(
 		require_once QTDESK_PATH . 'includes/class-qtdesk-limits.php';
 		require_once QTDESK_PATH . 'includes/class-qtdesk-request.php';
 		require_once QTDESK_PATH . 'includes/class-qtdesk-cart-link.php';
+		require_once QTDESK_PATH . 'includes/class-qtdesk-quote.php';
+		require_once QTDESK_PATH . 'includes/class-qtdesk-sweep.php';
+		require_once QTDESK_PATH . 'includes/class-qtdesk-emails.php';
 		Qtdesk_Request::init();
 		Qtdesk_Cart_Link::init();
+		Qtdesk_Quote::init();
+		Qtdesk_Sweep::init();
+		Qtdesk_Emails::init();
 		if ( is_admin() ) {
 			require_once QTDESK_PATH . 'includes/class-qtdesk-admin.php';
 			Qtdesk_Admin::init();
@@ -68,6 +74,16 @@ register_activation_hook(
 			require_once QTDESK_PATH . 'includes/class-qtdesk-settings.php';
 			require_once QTDESK_PATH . 'includes/class-qtdesk-request.php';
 			Qtdesk_Request::create_page();
+		}
+	}
+);
+
+// Stop the daily clean-up while the plugin is off.
+register_deactivation_hook(
+	__FILE__,
+	static function () {
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( 'qtdesk_daily', array(), 'qtdesk' );
 		}
 	}
 );

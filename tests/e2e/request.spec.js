@@ -314,3 +314,138 @@ test.describe( 'Hourly limits', () => {
 		await resetCounter( page );
 	} );
 } );
+
+async function text( page, query ) {
+	await page.goto( '/?' + query );
+	return ( await page.locator( 'body' ).innerText() ).trim();
+}
+
+async function orderId( page, email ) {
+	return ( await text( page, 'qtdesk_order_id=' + encodeURIComponent( email ) ) ).replace( 'id:', '' );
+}
+
+test.describe( 'Emails', () => {
+	test( 'a request emails the shop and the customer, and the customer email repeats nothing typed', async ( { page } ) => {
+		await resetCounter( page );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'mail@example.com', name: 'Mallory <b>Injected</b>', message: 'Secret message text' } );
+		await expect( page.locator( 'body' ) ).toContainText( 'Thank you' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		const toCustomer = mails.find( ( m ) => m.startsWith( 'mail@example.com|' ) );
+		const toShop = mails.find( ( m ) => m.includes( 'New quote request' ) );
+		expect( toCustomer ).toBeTruthy();
+		expect( toShop ).toBeTruthy();
+		expect( toCustomer ).toContain( 'Sample Tile' );
+		expect( toCustomer ).not.toContain( 'Mallory' );
+		expect( toCustomer ).not.toContain( 'Injected' );
+		expect( toCustomer ).not.toContain( 'Secret message text' );
+		expect( toShop ).toContain( 'Secret message text' ); // The shop sees what the customer wrote.
+	} );
+
+	test( 'above the cap there is no customer email and only one shop notice an hour', async ( { page } ) => {
+		await resetCounter( page );
+		await page.goto( '/?qtdesk_set_cap=1' );
+		for ( const n of [ 1, 2, 3 ] ) {
+			await addTile( page, String( n ) );
+			await submitRequest( page, { email: `cap${ n }@example.com` } ); // 1 normal, 2 and 3 over the cap but under the ceiling of 2.
+		}
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => m.startsWith( 'cap1@example.com|' ) ).length ).toBe( 1 );
+		expect( mails.filter( ( m ) => m.startsWith( 'cap2@example.com|' ) ).length ).toBe( 0 );
+		expect( mails.filter( ( m ) => m.startsWith( 'cap3@example.com|' ) ).length ).toBe( 0 );
+		// Both requests above the cap together produced exactly one shop notice.
+		const overflowNotices = mails.filter( ( m ) => /New quote request/.test( m ) && /cap2|cap3/.test( m ) );
+		expect( overflowNotices.length ).toBe( 1 );
+		await page.goto( '/?qtdesk_set_cap=30' );
+		await resetCounter( page );
+	} );
+} );
+
+test.describe( 'Sending a quote', () => {
+	test( 'Send quote makes the order payable, emails the pay link with the expiry, and re-sending overwrites the expiry', async ( { page, browser, baseURL } ) => {
+		await resetCounter( page );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'quote@example.com', name: 'Quinn Quote' } );
+		const id = await orderId( page, 'quote@example.com' );
+		await adminLogin( page );
+		const send = async () => {
+			await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+			await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+			await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		};
+		await send();
+		const first = await text( page, 'qtdesk_state=' + id );
+		expect( first ).toContain( 'state:pending' );
+		const expires1 = Number( first.match( /expires:(\d+)/ )[ 1 ] );
+		expect( expires1 ).toBeGreaterThan( Date.now() / 1000 + 13 * 86400 );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		const invoice = mails.filter( ( m ) => m.startsWith( 'quote@example.com|' ) ).pop();
+		expect( invoice ).toContain( 'order-pay' );
+		expect( invoice ).toContain( 'valid until' );
+
+		// The customer (a guest with the link) can open the pay page.
+		const payUrl = first.match( /payurl:(\S+)/ )[ 1 ];
+		const guest = await browser.newContext();
+		const gp = await guest.newPage();
+		await gp.goto( payUrl );
+		await expect( gp.locator( '#order_review, form#order_review' ) ).toBeVisible();
+
+		// Sending again overwrites the expiry.
+		await page.goto( '/?qtdesk_expire=' + id );
+		await send();
+		const second = await text( page, 'qtdesk_state=' + id );
+		expect( Number( second.match( /expires:(\d+)/ )[ 1 ] ) ).toBeGreaterThan( Date.now() / 1000 + 13 * 86400 );
+
+		// An expired quote cannot be paid.
+		await page.goto( '/?qtdesk_expire=' + id );
+		await gp.goto( payUrl );
+		await expect( gp.locator( 'body' ) ).toContainText( 'This quote has expired' );
+		await expect( gp.locator( '#place_order' ) ).toHaveCount( 0 );
+		// Without the right order key the page does not reveal that the quote expired.
+		await gp.goto( payUrl.replace( /key=[^&]+/, 'key=wc_order_wrong' ) );
+		await expect( gp.locator( 'body' ) ).not.toContainText( 'This quote has expired' );
+		await guest.close();
+	} );
+} );
+
+test.describe( 'Daily clean-up', () => {
+	test( 'cancels expired quotes and old untouched requests without emailing the customer, and leaves fresh ones', async ( { page } ) => {
+		await resetCounter( page );
+		await addTile( page, '1' );
+		await submitRequest( page, { email: 'sweep@example.com', name: 'Old Request' } );
+		const oldId = await orderId( page, 'sweep@example.com' );
+		await page.goto( '/?qtdesk_age=' + oldId );
+		await addTile( page, '2' );
+		await submitRequest( page, { email: 'guest1@example.com', name: 'Fresh Request' } );
+		const freshId = await orderId( page, 'guest1@example.com' );
+		await page.goto( '/?qtdesk_sweep=1' );
+		expect( await text( page, 'qtdesk_state=' + oldId ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + freshId ) ).toContain( 'state:qtdesk-requested' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
+	} );
+
+	test( 'cancels expired sent quotes (also failed ones) quietly, keeps valid ones, even with deferred emails', async ( { page } ) => {
+		await resetCounter( page );
+		const ids = {};
+		for ( const [ key, email ] of [ [ 'expired', 'sweep@example.com' ], [ 'valid', 'quote@example.com' ], [ 'failed', 'mail@example.com' ] ] ) {
+			await addTile( page, '2' );
+			await submitRequest( page, { email, name: 'Sweep ' + key } );
+			ids[ key ] = await orderId( page, email );
+		}
+		await adminLogin( page );
+		for ( const id of Object.values( ids ) ) {
+			await page.goto( `/wp-admin/admin.php?page=wc-orders&action=edit&id=${ id }` );
+			await page.locator( 'select[name="wc_order_action"]' ).selectOption( 'qtdesk_send_quote' );
+			await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order, .save_order' ).first().click() ] );
+		}
+		await page.goto( '/?qtdesk_expire=' + ids.expired );
+		await page.goto( '/?qtdesk_expire=' + ids.failed + '&to=failed' );
+		await page.goto( '/?qtdesk_sweep=1&defer=1' );
+		expect( await text( page, 'qtdesk_state=' + ids.expired ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.failed ) ).toContain( 'state:cancelled' );
+		expect( await text( page, 'qtdesk_state=' + ids.valid ) ).toContain( 'state:pending' );
+		const mails = ( await text( page, 'qtdesk_mails=1' ) ).replace( 'mails:', '' ).split( '@@' );
+		expect( mails.filter( ( m ) => /cancelled/i.test( m.split( '|' )[ 1 ] || '' ) ).length ).toBe( 0 );
+	} );
+} );

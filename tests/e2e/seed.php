@@ -134,10 +134,56 @@ add_action(
 		if ( isset( $_GET['qtdesk_reset_counter'] ) ) {
 			global $wpdb;
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'qtdesk\\_hits\\_%'" );
-			foreach ( array( 'lines@example.com', 'cap1@example.com', 'cap2@example.com', 'cap3@example.com', 'ada@example.com', 'block@example.com', 'paying@example.com', 'double@example.com', 'plank@example.com', 'coupon@example.com', 'limit@example.com', 'guest1@example.com', 'payer@example.com' ) as $mail ) {
+			foreach ( array( 'lines@example.com', 'cap1@example.com', 'cap2@example.com', 'cap3@example.com', 'ada@example.com', 'block@example.com', 'paying@example.com', 'double@example.com', 'plank@example.com', 'coupon@example.com', 'limit@example.com', 'guest1@example.com', 'payer@example.com', 'mail@example.com', 'quote@example.com', 'sweep@example.com' ) as $mail ) {
 				delete_transient( 'qtdesk_email_' . substr( hash_hmac( 'sha256', strtolower( $mail ), wp_salt( 'auth' ) ), 0, 32 ) );
 			}
+			delete_option( 'qtdesk_test_mails' );
+			delete_transient( 'qtdesk_overflow_notice' );
 			echo 'counter reset';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_order_id'] ) ) {
+			$found = wc_get_orders( array( 'billing_email' => sanitize_email( wp_unslash( $_GET['qtdesk_order_id'] ) ), 'limit' => 1, 'orderby' => 'id', 'order' => 'DESC', 'return' => 'ids' ) );
+			echo 'id:' . ( $found ? $found[0] : 0 );
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_state'] ) ) {
+			$o = wc_get_order( absint( $_GET['qtdesk_state'] ) );
+			echo 'state:' . $o->get_status() . '|expires:' . (int) $o->get_meta( '_qtdesk_expires' ) . '|total:' . $o->get_total() . '|payurl:' . $o->get_checkout_payment_url();
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_expire'] ) ) {
+			$o = wc_get_order( absint( $_GET['qtdesk_expire'] ) );
+			$o->update_meta_data( '_qtdesk_expires', time() - 10 );
+			if ( ! empty( $_GET['to'] ) ) {
+				$o->set_status( sanitize_key( wp_unslash( $_GET['to'] ) ) );
+			}
+			$o->save();
+			echo 'expired';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_age'] ) ) {
+			$o = wc_get_order( absint( $_GET['qtdesk_age'] ) );
+			$o->set_date_created( time() - 40 * DAY_IN_SECONDS );
+			$o->save();
+			echo 'aged';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_sweep'] ) ) {
+			if ( ! empty( $_GET['defer'] ) ) {
+				add_filter( 'woocommerce_defer_transactional_emails', '__return_true' );
+			}
+			Qtdesk_Sweep::run();
+			echo 'swept';
+			exit;
+		}
+		if ( isset( $_GET['qtdesk_mails'] ) ) {
+			$rows = array();
+			foreach ( (array) get_option( 'qtdesk_test_mails', array() ) as $m ) {
+				preg_match_all( '/href="([^"]+)"/', $m['message'], $links );
+				$rows[] = $m['to'] . '|' . $m['subject'] . '|' . preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m['message'] ) ) . ' LINKS ' . implode( ' ', $links[1] );
+			}
+			echo 'mails:' . implode( '@@', $rows );
 			exit;
 		}
 		if ( isset( $_GET['qtdesk_ids'] ) ) {
@@ -184,6 +230,21 @@ add_action(
 			exit;
 		}
 	}
+);
+add_filter(
+	'pre_wp_mail',
+	function ( $null, $atts ) {
+		$list   = (array) get_option( 'qtdesk_test_mails', array() );
+		$list[] = array(
+			'to'      => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : $atts['to'],
+			'subject' => $atts['subject'],
+			'message' => $atts['message'],
+		);
+		update_option( 'qtdesk_test_mails', $list, false );
+		return true;
+	},
+	10,
+	2
 );
 add_action(
 	'wp_loaded',
