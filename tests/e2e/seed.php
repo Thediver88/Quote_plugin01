@@ -186,8 +186,13 @@ add_action(
 				// Make sure the order tables exist before switching them on.
 				wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class )->create_database_tables();
 			}
-			update_option( 'woocommerce_custom_orders_table_data_sync_enabled', 'no' );
-			update_option( 'woocommerce_custom_orders_table_enabled', 'legacy' === $_GET['qtdesk_storage'] ? 'no' : 'yes' );
+			global $wpdb;
+			// WooCommerce refuses some switches through update_option(), so write the rows directly.
+			foreach ( array( 'woocommerce_custom_orders_table_data_sync_enabled' => 'no', 'woocommerce_custom_orders_table_enabled' => 'legacy' === $_GET['qtdesk_storage'] ? 'no' : 'yes' ) as $name => $value ) {
+				add_option( $name, $value );
+				$wpdb->update( $wpdb->options, array( 'option_value' => $value ), array( 'option_name' => $name ) );
+			}
+			wp_cache_flush();
 			echo 'storage:' . sanitize_key( $_GET['qtdesk_storage'] );
 			exit;
 		}
