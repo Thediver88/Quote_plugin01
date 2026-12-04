@@ -48,7 +48,7 @@ class Qtdesk_Request {
 		}
 		$page_id = wp_insert_post(
 			array(
-				'post_title'   => __( 'Request a quote', 'quote-desk-for-woocommerce' ),
+				'post_title'   => __( 'Request a quote', 'cartwright-custom-order-quotes-for-woocommerce' ),
 				'post_name'    => 'request-a-quote',
 				'post_status'  => 'publish',
 				'post_type'    => 'page',
@@ -110,16 +110,16 @@ class Qtdesk_Request {
 
 		$errors = array();
 		if ( '' === $values['name'] ) {
-			$errors['name'] = __( 'Please enter your name.', 'quote-desk-for-woocommerce' );
+			$errors['name'] = __( 'Please enter your name.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		}
 		if ( '' === $values['email'] || ! is_email( $values['email'] ) ) {
-			$errors['email'] = __( 'Please enter a valid email address.', 'quote-desk-for-woocommerce' );
+			$errors['email'] = __( 'Please enter a valid email address.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		}
 		if ( '' === $values['country'] || ! isset( $countries[ $values['country'] ] ) ) {
-			$errors['country'] = __( 'Please choose your country.', 'quote-desk-for-woocommerce' );
+			$errors['country'] = __( 'Please choose your country.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		}
 		if ( '' === $values['address'] ) {
-			$errors['address'] = __( 'Please enter the delivery address.', 'quote-desk-for-woocommerce' );
+			$errors['address'] = __( 'Please enter the delivery address.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		}
 		return array(
 			'values' => $values,
@@ -151,7 +151,7 @@ class Qtdesk_Request {
 
 		// 1. Nonce.
 		if ( ! isset( $_POST['_qtdesk_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_qtdesk_nonce'] ) ), self::NONCE ) ) {
-			self::$errors['form'] = __( 'This page has expired. Please try again.', 'quote-desk-for-woocommerce' );
+			self::$errors['form'] = __( 'This page has expired. Please try again.', 'cartwright-custom-order-quotes-for-woocommerce' );
 			return;
 		}
 
@@ -173,7 +173,7 @@ class Qtdesk_Request {
 		self::$values = $checked['values'];
 		self::$errors = $checked['errors'];
 		if ( '' !== self::$values['postcode'] && '' !== self::$values['country'] && ! WC_Validation::is_postcode( self::$values['postcode'], self::$values['country'] ) ) {
-			self::$errors['postcode'] = __( 'This postcode does not look right for the country.', 'quote-desk-for-woocommerce' );
+			self::$errors['postcode'] = __( 'This postcode does not look right for the country.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		}
 		if ( ! self::$errors ) {
 			self::$values['postcode'] = wc_format_postcode( self::$values['postcode'], self::$values['country'] );
@@ -184,7 +184,7 @@ class Qtdesk_Request {
 
 		// 4. The cart's own checks (stock, limits of other plugins, purchasable products).
 		if ( WC()->cart->is_empty() ) {
-			self::$errors['form'] = __( 'Your cart is empty.', 'quote-desk-for-woocommerce' );
+			self::$errors['form'] = __( 'Your cart is empty.', 'cartwright-custom-order-quotes-for-woocommerce' );
 			return;
 		}
 		// Run the same checks as checkout (core's and other plugins' hang off this action), then give the shopper's own notices back.
@@ -194,12 +194,12 @@ class Qtdesk_Request {
 		$cart_errors = wc_get_notices( 'error' );
 		WC()->session->set( 'wc_notices', $saved_notices ? $saved_notices : null );
 		if ( $cart_errors ) {
-			self::$errors['form'] = __( 'Something in your cart needs attention. Please review the cart and try again.', 'quote-desk-for-woocommerce' );
+			self::$errors['form'] = __( 'Something in your cart needs attention. Please review the cart and try again.', 'cartwright-custom-order-quotes-for-woocommerce' );
 			return;
 		}
 		foreach ( WC()->cart->get_cart() as $values ) {
 			if ( empty( $values['data'] ) || ! $values['data']->is_purchasable() ) {
-				self::$errors['form'] = __( 'An item in your cart can no longer be ordered.', 'quote-desk-for-woocommerce' );
+				self::$errors['form'] = __( 'An item in your cart can no longer be ordered.', 'cartwright-custom-order-quotes-for-woocommerce' );
 				return;
 			}
 		}
@@ -220,7 +220,7 @@ class Qtdesk_Request {
 			|| ( $user_id && ! Qtdesk_Limits::within( 'user', (string) $user_id, 5 ) )
 			|| ! Qtdesk_Limits::within( 'ip', $ip, $ip_limit ) ) {
 			delete_transient( $once );
-			self::$errors['form'] = __( 'You have sent several requests already. Please try again in an hour.', 'quote-desk-for-woocommerce' );
+			self::$errors['form'] = __( 'You have sent several requests already. Please try again in an hour.', 'cartwright-custom-order-quotes-for-woocommerce' );
 			return;
 		}
 		// A refused attempt above spends nothing; the counters go up together.
@@ -241,7 +241,7 @@ class Qtdesk_Request {
 
 					self::$errors['form'] = sprintf(
 						/* translators: %s: the shop's email address. */
-						__( 'We cannot take more requests right now. Please write to us at %s.', 'quote-desk-for-woocommerce' ),
+						__( 'We cannot take more requests right now. Please write to us at %s.', 'cartwright-custom-order-quotes-for-woocommerce' ),
 						$contact
 					);
 					return;
@@ -255,7 +255,7 @@ class Qtdesk_Request {
 			self::create_order( self::$values, $overflow );
 		} catch ( Exception $e ) {
 			delete_transient( $once );
-			self::$errors['form'] = __( 'Sorry, your request could not be saved. Please try again.', 'quote-desk-for-woocommerce' );
+			self::$errors['form'] = __( 'Sorry, your request could not be saved. Please try again.', 'cartwright-custom-order-quotes-for-woocommerce' );
 			return;
 		}
 		self::done();
@@ -369,7 +369,7 @@ class Qtdesk_Request {
 			$order->add_order_note(
 				sprintf(
 					/* translators: %s: coupon codes. */
-					__( 'The customer had these coupons in the cart: %s. They were not applied to this quote.', 'quote-desk-for-woocommerce' ),
+					__( 'The customer had these coupons in the cart: %s. They were not applied to this quote.', 'cartwright-custom-order-quotes-for-woocommerce' ),
 					implode( ', ', array_map( 'wc_clean', $coupons ) )
 				)
 			);
@@ -430,13 +430,13 @@ class Qtdesk_Request {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A display flag only.
 		if ( isset( $_GET['qtdesk_sent'] ) ) {
-			echo '<div class="woocommerce-message" role="status">' . esc_html__( 'Thank you. We received your request and will reply with a quote.', 'quote-desk-for-woocommerce' ) . '</div></div>';
+			echo '<div class="woocommerce-message" role="status">' . esc_html__( 'Thank you. We received your request and will reply with a quote.', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</div></div>';
 			return ob_get_clean();
 		}
 
 		if ( WC()->cart->is_empty() ) {
-			echo '<p>' . esc_html__( 'Your cart is empty. Add the products you would like a quote for, then come back here.', 'quote-desk-for-woocommerce' ) . '</p>';
-			echo '<p><a class="button" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">' . esc_html__( 'Back to the shop', 'quote-desk-for-woocommerce' ) . '</a></p></div>';
+			echo '<p>' . esc_html__( 'Your cart is empty. Add the products you would like a quote for, then come back here.', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</p>';
+			echo '<p><a class="button" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">' . esc_html__( 'Back to the shop', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</a></p></div>';
 			return ob_get_clean();
 		}
 
@@ -445,7 +445,7 @@ class Qtdesk_Request {
 		if ( isset( self::$errors['form'] ) ) {
 			echo '<div class="woocommerce-error" role="alert" tabindex="-1" id="qtdesk-errors">' . esc_html( self::$errors['form'] ) . '</div>';
 		} elseif ( self::$errors ) {
-			echo '<div class="woocommerce-error" role="alert" tabindex="-1" id="qtdesk-errors">' . esc_html__( 'Please check the fields marked below.', 'quote-desk-for-woocommerce' ) . '</div>';
+			echo '<div class="woocommerce-error" role="alert" tabindex="-1" id="qtdesk-errors">' . esc_html__( 'Please check the fields marked below.', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</div>';
 		}
 
 		if ( ! self::$values && is_user_logged_in() ) {
@@ -463,14 +463,14 @@ class Qtdesk_Request {
 		$action = self::page_url();
 		echo '<form method="post" class="qtdesk-form" novalidate' . ( $action ? ' action="' . esc_url( $action ) . '"' : '' ) . '>';
 		wp_nonce_field( self::NONCE, '_qtdesk_nonce' );
-		self::field( 'name', __( 'Your name', 'quote-desk-for-woocommerce' ), 'text', true, 'name' );
-		self::field( 'email', __( 'Email address', 'quote-desk-for-woocommerce' ), 'email', true, 'email' );
-		self::field( 'phone', __( 'Phone (optional)', 'quote-desk-for-woocommerce' ), 'tel', false, 'tel' );
-		self::field( 'address', __( 'Delivery address', 'quote-desk-for-woocommerce' ), 'text', true, 'street-address' );
-		self::field( 'postcode', __( 'Postcode', 'quote-desk-for-woocommerce' ), 'text', false, 'postal-code' );
+		self::field( 'name', __( 'Your name', 'cartwright-custom-order-quotes-for-woocommerce' ), 'text', true, 'name' );
+		self::field( 'email', __( 'Email address', 'cartwright-custom-order-quotes-for-woocommerce' ), 'email', true, 'email' );
+		self::field( 'phone', __( 'Phone (optional)', 'cartwright-custom-order-quotes-for-woocommerce' ), 'tel', false, 'tel' );
+		self::field( 'address', __( 'Delivery address', 'cartwright-custom-order-quotes-for-woocommerce' ), 'text', true, 'street-address' );
+		self::field( 'postcode', __( 'Postcode', 'cartwright-custom-order-quotes-for-woocommerce' ), 'text', false, 'postal-code' );
 
 		$error = isset( self::$errors['country'] ) ? self::$errors['country'] : '';
-		echo '<p class="form-row qtdesk-field"><label for="qtdesk-country">' . esc_html__( 'Country', 'quote-desk-for-woocommerce' ) . ' <span class="required" aria-hidden="true">*</span></label>';
+		echo '<p class="form-row qtdesk-field"><label for="qtdesk-country">' . esc_html__( 'Country', 'cartwright-custom-order-quotes-for-woocommerce' ) . ' <span class="required" aria-hidden="true">*</span></label>';
 		echo '<select id="qtdesk-country" name="qtdesk_country" autocomplete="country"' . ( $error ? ' aria-describedby="qtdesk-country-error" aria-invalid="true"' : '' ) . '>';
 		foreach ( WC()->countries->get_shipping_countries() as $code => $country_name ) {
 			echo '<option value="' . esc_attr( $code ) . '"' . selected( self::$values['country'], $code, false ) . '>' . esc_html( $country_name ) . '</option>';
@@ -481,14 +481,14 @@ class Qtdesk_Request {
 		}
 		echo '</p>';
 
-		self::field( 'message', __( 'Message (optional)', 'quote-desk-for-woocommerce' ), 'textarea', false, 'off' );
+		self::field( 'message', __( 'Message (optional)', 'cartwright-custom-order-quotes-for-woocommerce' ), 'textarea', false, 'off' );
 
 		// Honeypot: hidden from people and from assistive technology.
-		echo '<p class="qtdesk-hp" aria-hidden="true" style="position:absolute;left:-9999px;"><label>' . esc_html__( 'Leave this empty', 'quote-desk-for-woocommerce' ) . '<input type="text" name="qtdesk_website" value="" tabindex="-1" autocomplete="off"></label></p>';
+		echo '<p class="qtdesk-hp" aria-hidden="true" style="position:absolute;left:-9999px;"><label>' . esc_html__( 'Leave this empty', 'cartwright-custom-order-quotes-for-woocommerce' ) . '<input type="text" name="qtdesk_website" value="" tabindex="-1" autocomplete="off"></label></p>';
 
 		echo '<p class="qtdesk-privacy">' . wp_kses_post(
 			wc_replace_policy_page_link_placeholders(
-				__( 'We use your details only to answer this request. Read our [privacy_policy].', 'quote-desk-for-woocommerce' )
+				__( 'We use your details only to answer this request. Read our [privacy_policy].', 'cartwright-custom-order-quotes-for-woocommerce' )
 			)
 		) . '</p>';
 		echo '<p><button type="submit" class="button alt" name="' . esc_attr( self::ACTION ) . '" value="1">' . esc_html( Qtdesk_Settings::button_text() ) . '</button></p>';
@@ -506,7 +506,7 @@ class Qtdesk_Request {
 	 * Read-only summary of the cart.
 	 */
 	private static function summary() {
-		echo '<table class="shop_table qtdesk-summary"><thead><tr><th>' . esc_html__( 'Product', 'quote-desk-for-woocommerce' ) . '</th><th>' . esc_html__( 'Quantity', 'quote-desk-for-woocommerce' ) . '</th><th>' . esc_html__( 'Price now', 'quote-desk-for-woocommerce' ) . '</th></tr></thead><tbody>';
+		echo '<table class="shop_table qtdesk-summary"><thead><tr><th>' . esc_html__( 'Product', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</th><th>' . esc_html__( 'Quantity', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</th><th>' . esc_html__( 'Price now', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</th></tr></thead><tbody>';
 		foreach ( WC()->cart->get_cart() as $cart_item ) {
 			$product = $cart_item['data'];
 			echo '<tr><td>' . esc_html( $product->get_name() );
@@ -514,6 +514,6 @@ class Qtdesk_Request {
 			echo '</td><td>' . esc_html( (string) $cart_item['quantity'] ) . '</td><td>' . wp_kses_post( WC()->cart->get_product_subtotal( $cart_item['data'], $cart_item['quantity'] ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p class="qtdesk-note">' . esc_html__( 'These are the prices in your cart now. We will send you the final quote, with delivery and tax.', 'quote-desk-for-woocommerce' ) . '</p>';
+		echo '<p class="qtdesk-note">' . esc_html__( 'These are the prices in your cart now. We will send you the final quote, with delivery and tax.', 'cartwright-custom-order-quotes-for-woocommerce' ) . '</p>';
 	}
 }

@@ -65,7 +65,7 @@ $qtdesk_clean_site = static function () {
 		foreach ( $request_ids as $order_id ) {
 			$order = wc_get_order( $order_id );
 			if ( $order && $order->has_status( 'qtdesk-requested' ) && 'yes' === $order->get_meta( '_qtdesk_quote' ) ) {
-				$order->update_status( 'cancelled', __( 'Quote request cancelled because Quote Desk was uninstalled.', 'quote-desk-for-woocommerce' ) );
+				$order->update_status( 'cancelled', __( 'Quote request cancelled because Custom Order Quotes was uninstalled.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
 			}
 		}
 
@@ -100,10 +100,10 @@ $qtdesk_clean_site = static function () {
 			}
 			$expires = (int) $order->get_meta( '_qtdesk_expires' );
 			if ( $expires > 0 && $expires < $now ) {
-				$order->update_status( 'cancelled', __( 'Quote cancelled because it had expired and Quote Desk was uninstalled.', 'quote-desk-for-woocommerce' ) );
+				$order->update_status( 'cancelled', __( 'Quote cancelled because it had expired and Custom Order Quotes was uninstalled.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
 			} elseif ( $expires > 0 ) {
 				$order->delete_meta_data( '_qtdesk_expires' );
-				$order->add_order_note( __( 'Quote Desk was uninstalled: this quote no longer expires.', 'quote-desk-for-woocommerce' ) );
+				$order->add_order_note( __( 'Custom Order Quotes was uninstalled: this quote no longer expires.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
 				$order->save();
 			}
 		}

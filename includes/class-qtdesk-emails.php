@@ -1,6 +1,6 @@
 <?php
 /**
- * Registers the two Quote Desk emails and sends them when a request arrives.
+ * Registers the two Custom Order Quotes emails and sends them when a request arrives.
  *
  * @package QuoteDesk
  */

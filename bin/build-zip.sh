@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build the WordPress.org release ZIP from a committed tree and check it before hand-off.
-#   bin/build-zip.sh            → dist/quote-desk-for-woocommerce-<version>.zip
+#   bin/build-zip.sh            → dist/cartwright-custom-order-quotes-for-woocommerce-<version>.zip
 #   bin/build-zip.sh <git-ref>  → build from a tag/commit
 set -euo pipefail
 
-SLUG="quote-desk-for-woocommerce"
+SLUG="cartwright-custom-order-quotes-for-woocommerce"
 REF="${1:-HEAD}"
 cd "$(git rev-parse --show-toplevel)"
 
