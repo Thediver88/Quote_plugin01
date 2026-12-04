@@ -1,4 +1,4 @@
-=== Quote Desk for WooCommerce ===
+=== Cartwright Custom Order Quotes for WooCommerce ===
 Contributors: cartwrightplugins
 Tags: woocommerce, quote, request a quote, flooring, tile
 Requires at least: 6.9
@@ -12,7 +12,7 @@ Let shoppers request a quote for large or made-to-measure tile, flooring and fab
 
 == Description ==
 
-Some orders are too big or too custom for a normal checkout. Quote Desk adds a "Request a quote" link to the cart. The shopper fills in a short form and the request arrives in your shop as a normal WooCommerce order with their cart, including what other plugins stored on each line (for example the room size and boxes from Cut & Pack for WooCommerce). You adjust prices and shipping in the usual order editor, press **Send quote to customer**, and the shopper gets an email with a secure link to pay on WooCommerce's own payment page.
+Some orders are too big or too custom for a normal checkout. Custom Order Quotes adds a "Request a quote" link to the cart. The shopper fills in a short form and the request arrives in your shop as a normal WooCommerce order with their cart, including what other plugins stored on each line (for example the room size and boxes from Cut & Pack for WooCommerce). You adjust prices and shipping in the usual order editor, press **Send quote to customer**, and the shopper gets an email with a secure link to pay on WooCommerce's own payment page.
 
 * Works with the block cart and the classic cart.
 * A quote is an order: customers, taxes, stock, emails, HPOS and your reports all behave as you know them. Requests are kept out of the Analytics revenue until they are paid.
@@ -24,13 +24,13 @@ Some orders are too big or too custom for a normal checkout. Quote Desk adds a "
 
 Works well with Cut & Pack for WooCommerce and Sample Shelf for WooCommerce, but needs neither.
 
-Settings are under WooCommerce > Settings > Quote Desk. The two emails (new request to you, "we received your request" to the customer) are under WooCommerce > Settings > Emails.
+Settings are under WooCommerce > Settings > Custom Order Quotes. The two emails (new request to you, "we received your request" to the customer) are under WooCommerce > Settings > Emails.
 
 == Installation ==
 
-1. Make sure WooCommerce is active, then install and activate Quote Desk.
+1. Make sure WooCommerce is active, then install and activate Custom Order Quotes.
 2. A page called "Request a quote" is created for you. A "Request a quote" link now shows in the cart.
-3. Check the settings under WooCommerce > Settings > Quote Desk.
+3. Check the settings under WooCommerce > Settings > Custom Order Quotes.
 
 == Frequently Asked Questions ==
 
@@ -56,7 +56,7 @@ Plugins that listen to `woocommerce_new_order` can see requests. `woocommerce_ch
 The payment page refuses expired quotes. If a payment gateway still confirms a payment after a cancellation, you get a paid order and handle it by hand.
 
 = Why does the per-address limit not work behind my CDN or proxy? =
-Quote Desk only trusts the connection address your server sees, because forwarded headers can be faked. If all visitors arrive from your CDN's address, the limit is skipped. You can supply the real address with the `qtdesk_client_ip` filter once you know your setup is safe.
+Custom Order Quotes only trusts the connection address your server sees, because forwarded headers can be faked. If all visitors arrive from your CDN's address, the limit is skipped. You can supply the real address with the `qtdesk_client_ip` filter once you know your setup is safe.
 
 = What happens when I delete the plugin? =
 Open requests are cancelled with a note, expired quotes are cancelled, quotes that are still valid get a note that they no longer expire, and nobody is emailed. With WooCommerce active, settings, counters, scheduled actions are removed and the request page is moved to the trash. Orders are never deleted. Delete the plugin while WooCommerce is active; otherwise the orders are left as they are. On a multisite network every site is cleaned.

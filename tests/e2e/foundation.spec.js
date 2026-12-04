@@ -23,7 +23,7 @@ async function saveSettings( page ) {
 }
 
 test.describe( 'Settings screen', () => {
-	test( 'WooCommerce > Settings > Quote Desk loads, cleans and saves', async ( { page } ) => {
+	test( 'WooCommerce > Settings > Custom Order Quotes loads, cleans and saves', async ( { page } ) => {
 		await login( page );
 		await page.goto( '/wp-admin/admin.php?page=wc-settings&tab=qtdesk' );
 		await expect( page.locator( '#qtdesk_valid_days' ) ).toHaveValue( '14' );

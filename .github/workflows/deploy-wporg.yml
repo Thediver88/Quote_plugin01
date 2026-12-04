@@ -31,8 +31,8 @@ jobs:
         id: ver
         run: |
           set -euo pipefail
-          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' quote-desk-for-woocommerce.php | tr -d '\r')
-          const=$(sed -n "s/^define( 'QTDESK_VERSION', '\(.*\)' );/\1/p" quote-desk-for-woocommerce.php)
+          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' cartwright-custom-order-quotes-for-woocommerce.php | tr -d '\r')
+          const=$(sed -n "s/^define( 'QTDESK_VERSION', '\(.*\)' );/\1/p" cartwright-custom-order-quotes-for-woocommerce.php)
           stable=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | tr -d '\r')
           echo "header=$header constant=$const stable=$stable commit=$(git rev-parse HEAD)"
           [ -n "$header" ] && [ "$header" = "$const" ] && [ "$header" = "$stable" ] || { echo "Version mismatch"; exit 1; }
@@ -65,7 +65,7 @@ jobs:
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-          SLUG: quote-desk-for-woocommerce
+          SLUG: cartwright-custom-order-quotes-for-woocommerce
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD_DIR: ${{ runner.temp }}/plugin
           ASSETS_DIR: .wporg-assets
