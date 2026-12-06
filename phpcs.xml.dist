@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Quote Desk">
-	<description>WordPress Coding Standards + PHP 7.4+ compatibility for Quote Desk.</description>
+<ruleset name="Custom Order Quotes">
+	<description>WordPress Coding Standards + PHP 7.4+ compatibility for Custom Order Quotes.</description>
 
 	<file>.</file>
 	<exclude-pattern>/vendor/*</exclude-pattern>
@@ -20,7 +20,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="quote-desk-for-woocommerce"/>
+				<element value="cartwright-custom-order-quotes-for-woocommerce"/>
 			</property>
 		</properties>
 	</rule>

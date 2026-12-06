@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin: the WooCommerce > Settings > Quote Desk tab.
+ * Admin: the WooCommerce > Settings > Custom Order Quotes tab.
  *
  * @package QuoteDesk
  */

@@ -18,8 +18,8 @@ class Qtdesk_Email_Received extends WC_Email {
 	 */
 	public function __construct() {
 		$this->id             = 'qtdesk_received';
-		$this->title          = __( 'Quote request received', 'quote-desk-for-woocommerce' );
-		$this->description    = __( 'Sent to the customer to confirm that their quote request arrived.', 'quote-desk-for-woocommerce' );
+		$this->title          = __( 'Quote request received', 'cartwright-custom-order-quotes-for-woocommerce' );
+		$this->description    = __( 'Sent to the customer to confirm that their quote request arrived.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		$this->template_html  = 'emails/qtdesk-customer-received.php';
 		$this->template_plain = 'emails/plain/qtdesk-customer-received.php';
 		$this->template_base  = QTDESK_PATH . 'templates/';
@@ -34,7 +34,7 @@ class Qtdesk_Email_Received extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_subject() {
-		return __( 'We received your quote request', 'quote-desk-for-woocommerce' );
+		return __( 'We received your quote request', 'cartwright-custom-order-quotes-for-woocommerce' );
 	}
 
 	/**
@@ -43,7 +43,7 @@ class Qtdesk_Email_Received extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_heading() {
-		return __( 'Thank you for your request', 'quote-desk-for-woocommerce' );
+		return __( 'Thank you for your request', 'cartwright-custom-order-quotes-for-woocommerce' );
 	}
 
 	/**

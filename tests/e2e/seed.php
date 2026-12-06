@@ -171,7 +171,7 @@ add_action(
 		}
 		if ( isset( $_GET['qtdesk_uninstall'] ) ) {
 			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-				define( 'WP_UNINSTALL_PLUGIN', 'quote-desk-for-woocommerce/quote-desk-for-woocommerce.php' );
+				define( 'WP_UNINSTALL_PLUGIN', 'cartwright-custom-order-quotes-for-woocommerce/cartwright-custom-order-quotes-for-woocommerce.php' );
 			}
 			// Mimic a plugin that is not loaded: its status is unknown to WordPress and WooCommerce.
 			global $wp_post_statuses;
@@ -421,4 +421,4 @@ file_put_contents(
 	ABSPATH . '.htaccess',
 	"# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase /\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule . /index.php [L]\n</IfModule>\n# END WordPress\n"
 );
-WP_CLI::success( 'Quote Desk test store ready.' );
+WP_CLI::success( 'Custom Order Quotes test store ready.' );

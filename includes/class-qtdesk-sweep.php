@@ -137,7 +137,7 @@ class Qtdesk_Sweep {
 		);
 		foreach ( $untouched as $order ) {
 			if ( self::should_cancel( $order->get_status(), 0, $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0, $now, Qtdesk_Settings::autocancel_days() ) ) {
-				self::cancel( $order, __( 'Quote request cancelled automatically: nobody answered it in time.', 'quote-desk-for-woocommerce' ) );
+				self::cancel( $order, __( 'Quote request cancelled automatically: nobody answered it in time.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
 				--$left;
 			}
 		}
@@ -163,7 +163,7 @@ class Qtdesk_Sweep {
 			);
 			foreach ( $sent as $order ) {
 				if ( self::should_cancel( $order->get_status(), Qtdesk_Quote::expires( $order ), 0, $now, 0 ) ) {
-					self::cancel( $order, __( 'Quote cancelled automatically: it expired.', 'quote-desk-for-woocommerce' ) );
+					self::cancel( $order, __( 'Quote cancelled automatically: it expired.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
 					--$left;
 				}
 			}

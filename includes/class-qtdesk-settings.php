@@ -114,7 +114,7 @@ class Qtdesk_Settings {
 	 */
 	public static function button_text() {
 		$text = self::normalize_text( get_option( self::OPT_BUTTON_TEXT, '' ) );
-		return '' === $text ? __( 'Request a quote', 'quote-desk-for-woocommerce' ) : $text;
+		return '' === $text ? __( 'Request a quote', 'cartwright-custom-order-quotes-for-woocommerce' ) : $text;
 	}
 
 	/**

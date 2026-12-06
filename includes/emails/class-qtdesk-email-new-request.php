@@ -24,8 +24,8 @@ class Qtdesk_Email_New_Request extends WC_Email {
 	 */
 	public function __construct() {
 		$this->id             = 'qtdesk_new_request';
-		$this->title          = __( 'New quote request', 'quote-desk-for-woocommerce' );
-		$this->description    = __( 'Sent to the shop when a customer asks for a quote.', 'quote-desk-for-woocommerce' );
+		$this->title          = __( 'New quote request', 'cartwright-custom-order-quotes-for-woocommerce' );
+		$this->description    = __( 'Sent to the shop when a customer asks for a quote.', 'cartwright-custom-order-quotes-for-woocommerce' );
 		$this->template_html  = 'emails/qtdesk-admin-new-request.php';
 		$this->template_plain = 'emails/plain/qtdesk-admin-new-request.php';
 		$this->template_base  = QTDESK_PATH . 'templates/';
@@ -42,10 +42,10 @@ class Qtdesk_Email_New_Request extends WC_Email {
 		parent::init_form_fields();
 		$fields            = array(
 			'recipient' => array(
-				'title'       => __( 'Recipient(s)', 'quote-desk-for-woocommerce' ),
+				'title'       => __( 'Recipient(s)', 'cartwright-custom-order-quotes-for-woocommerce' ),
 				'type'        => 'text',
 				/* translators: %s: admin email. */
-				'description' => sprintf( __( 'Enter recipients (comma separated) for this email. Defaults to %s.', 'quote-desk-for-woocommerce' ), '<code>' . esc_attr( get_option( 'admin_email' ) ) . '</code>' ),
+				'description' => sprintf( __( 'Enter recipients (comma separated) for this email. Defaults to %s.', 'cartwright-custom-order-quotes-for-woocommerce' ), '<code>' . esc_attr( get_option( 'admin_email' ) ) . '</code>' ),
 				'placeholder' => '',
 				'default'     => '',
 				'desc_tip'    => true,
@@ -60,7 +60,7 @@ class Qtdesk_Email_New_Request extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_subject() {
-		return __( '[{site_title}]: New quote request #{order_number}', 'quote-desk-for-woocommerce' );
+		return __( '[{site_title}]: New quote request #{order_number}', 'cartwright-custom-order-quotes-for-woocommerce' );
 	}
 
 	/**
@@ -69,7 +69,7 @@ class Qtdesk_Email_New_Request extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_heading() {
-		return __( 'New quote request', 'quote-desk-for-woocommerce' );
+		return __( 'New quote request', 'cartwright-custom-order-quotes-for-woocommerce' );
 	}
 
 	/**
