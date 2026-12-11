@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:          Cartwright Custom Order Quotes for WooCommerce
+ * Plugin Name:          Tilebid Custom Order Quotes for WooCommerce
  * Description:          Let shoppers request a quote for large or made-to-measure tile, flooring and fabric orders.
  * Version:              1.0.0
  * Requires at least:    6.9
@@ -10,7 +10,7 @@
  * Author URI:           https://cartwrightplugins.com/
  * License:              GPL-2.0-or-later
  * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:          cartwright-custom-order-quotes-for-woocommerce
+ * Text Domain:          tilebid-custom-order-quotes-for-woocommerce
  * WC requires at least: 10.0
  * WC tested up to:      11.2
  *
