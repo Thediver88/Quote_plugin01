@@ -1,4 +1,4 @@
-=== Cartwright Custom Order Quotes for WooCommerce ===
+=== Tilebid Custom Order Quotes for WooCommerce ===
 Contributors: cartwrightplugins
 Tags: woocommerce, quote, request a quote, flooring, tile
 Requires at least: 6.9

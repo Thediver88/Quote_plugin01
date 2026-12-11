@@ -1,5 +1,5 @@
 {
-  "name": "cartwright/cartwright-custom-order-quotes-for-woocommerce",
+  "name": "cartwright/tilebid-custom-order-quotes-for-woocommerce",
   "description": "Quote requests for WooCommerce shops that sell flooring, tile and fabric.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

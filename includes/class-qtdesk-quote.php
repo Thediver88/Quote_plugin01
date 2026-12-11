@@ -85,7 +85,7 @@ class Qtdesk_Quote {
 		global $theorder;
 		$order = $order instanceof WC_Order ? $order : $theorder;
 		if ( self::is_quote( $order ) && in_array( $order->get_status(), array( Qtdesk_Status::SLUG, 'pending' ), true ) ) {
-			$actions[ self::ACTION ] = __( 'Send quote to customer', 'cartwright-custom-order-quotes-for-woocommerce' );
+			$actions[ self::ACTION ] = __( 'Send quote to customer', 'tilebid-custom-order-quotes-for-woocommerce' );
 		}
 		return $actions;
 	}
@@ -102,13 +102,13 @@ class Qtdesk_Quote {
 		// Taxes are always worked out again, so edits to lines or shipping are taxed correctly.
 		$order->calculate_totals( true );
 		if ( ! is_email( $order->get_billing_email() ) ) {
-			$order->add_order_note( __( 'The quote was not sent: the order has no valid customer email address.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
+			$order->add_order_note( __( 'The quote was not sent: the order has no valid customer email address.', 'tilebid-custom-order-quotes-for-woocommerce' ) );
 			$order->save();
 			return;
 		}
 		if ( (float) $order->get_total() <= 0 ) {
 			// Nothing to pay means no pay link: keep the request open and tell the shop why.
-			$order->add_order_note( __( 'The quote was not sent: the total is zero. Set the prices first, then send it again.', 'cartwright-custom-order-quotes-for-woocommerce' ) );
+			$order->add_order_note( __( 'The quote was not sent: the total is zero. Set the prices first, then send it again.', 'tilebid-custom-order-quotes-for-woocommerce' ) );
 			$order->save();
 			return;
 		}
@@ -119,7 +119,7 @@ class Qtdesk_Quote {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %s: date. */
-				__( 'Quote sent to the customer. Valid until %s.', 'cartwright-custom-order-quotes-for-woocommerce' ),
+				__( 'Quote sent to the customer. Valid until %s.', 'tilebid-custom-order-quotes-for-woocommerce' ),
 				wp_date( get_option( 'date_format' ), $expires )
 			)
 		);
@@ -160,7 +160,7 @@ class Qtdesk_Quote {
 		$order    = $order_id ? wc_get_order( $order_id ) : false;
 		$key      = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check of the order key.
 		if ( self::is_quote( $order ) && is_string( $key ) && hash_equals( (string) $order->get_order_key(), $key ) && self::is_expired( self::expires( $order ), time() ) ) {
-			wc_print_notice( esc_html__( 'This quote has expired. Please contact the shop for a new one.', 'cartwright-custom-order-quotes-for-woocommerce' ), 'error' );
+			wc_print_notice( esc_html__( 'This quote has expired. Please contact the shop for a new one.', 'tilebid-custom-order-quotes-for-woocommerce' ), 'error' );
 		}
 	}
 
@@ -181,7 +181,7 @@ class Qtdesk_Quote {
 			return;
 		}
 		/* translators: %s: date. */
-		$text = sprintf( __( 'This quote is valid until %s.', 'cartwright-custom-order-quotes-for-woocommerce' ), wp_date( get_option( 'date_format' ), $expires ) );
+		$text = sprintf( __( 'This quote is valid until %s.', 'tilebid-custom-order-quotes-for-woocommerce' ), wp_date( get_option( 'date_format' ), $expires ) );
 		if ( $plain_text ) {
 			echo esc_html( $text ) . "\n\n";
 		} else {
