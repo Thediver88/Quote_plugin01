@@ -1,4 +1,4 @@
-# Cartwright Custom Order Quotes for WooCommerce — agent workflow rules
+# Tilebid Custom Order Quotes for WooCommerce — agent workflow rules
 
 This repo is worked on by a **builder** agent (Claude) and checked by an independent
 **critic** (`.claude/agents/principal-engineer.md`), which is also the **merge authority**. The
@@ -13,15 +13,15 @@ Escalate with a push notification plus a one-tap question in the chat.
 
 ## Project facts
 
-- Plugin: Cartwright Custom Order Quotes for WooCommerce, by Cartwright (WordPress.org user `cartwrightplugins`,
+- Plugin: Tilebid Custom Order Quotes for WooCommerce, by Cartwright (WordPress.org user `cartwrightplugins`,
   account email hello@cartwrightplugins.com). Sister plugin of Cut & Pack (repo
   Thediver88/Commerce_plugin01) and Sample Shelf (repo Thediver88/Sample_plugin01) for the same
   audience: flooring, tile and fabric shops.
 - Idea: shoppers request a quote for large or made-to-measure orders. The request arrives with the
   numbers already worked out (room size, boxes, calculated price from Cut & Pack when present) and
   can include a sample request (Sample Shelf). The shop prices and answers it. Works with block and
-  classic cart/checkout. Status: design plan pending, no features built yet (skeleton 0.1.0).
-- Text domain / folder / slug: `cartwright-custom-order-quotes-for-woocommerce` (to be confirmed on WordPress.org).
+  classic cart/checkout. Status: 1.0.0 submitted to WordPress.org (renamed after review feedback; "Cartwright" must not lead the plugin name).
+- Text domain / folder / slug: `tilebid-custom-order-quotes-for-woocommerce` (to be confirmed on WordPress.org).
 - PHP prefix: `qtdesk` / `Qtdesk_` / `QTDESK_`. Hooks: `qtdesk_*`.
 - Supports: PHP 7.4+, WordPress 6.9+, WooCommerce 10.0+, HPOS, block and classic cart/checkout.
 - Prices, limits and eligibility are always decided on the server; JavaScript is only presentation.

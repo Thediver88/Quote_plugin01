@@ -1,15 +1,15 @@
 {
-  "name": "cartwright-custom-order-quotes-for-woocommerce",
+  "name": "tilebid-custom-order-quotes-for-woocommerce",
   "private": true,
   "license": "GPL-2.0-or-later",
   "scripts": {
     "env:start": "wp-env start && npm run env:setup",
-    "env:setup": "wp-env run tests-cli wp plugin activate woocommerce cartwright-custom-order-quotes-for-woocommerce && wp-env run tests-cli wp eval-file wp-content/plugins/cartwright-custom-order-quotes-for-woocommerce/tests/e2e/seed.php",
+    "env:setup": "wp-env run tests-cli wp plugin activate woocommerce tilebid-custom-order-quotes-for-woocommerce && wp-env run tests-cli php -d memory_limit=512M /usr/local/bin/wp eval-file wp-content/plugins/tilebid-custom-order-quotes-for-woocommerce/tests/e2e/seed.php",
     "env:stop": "wp-env stop",
     "env:reset": "wp-env clean tests && npm run env:setup",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "plugin-check": "wp-env run tests-cli wp plugin check cartwright-custom-order-quotes-for-woocommerce --exclude-directories=tests,node_modules,vendor"
+    "plugin-check": "wp-env run tests-cli wp plugin check tilebid-custom-order-quotes-for-woocommerce --exclude-directories=tests,node_modules,vendor"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",

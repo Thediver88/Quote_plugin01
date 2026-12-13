@@ -12,12 +12,12 @@
 defined( 'ABSPATH' ) || exit;
 
 echo '= ' . esc_html( wp_strip_all_tags( $email_heading ) ) . " =\n\n";
-echo esc_html__( 'Hello,', 'cartwright-custom-order-quotes-for-woocommerce' ) . "\n\n";
-echo esc_html__( 'We received your request for a quote on these products:', 'cartwright-custom-order-quotes-for-woocommerce' ) . "\n\n";
+echo esc_html__( 'Hello,', 'tilebid-custom-order-quotes-for-woocommerce' ) . "\n\n";
+echo esc_html__( 'We received your request for a quote on these products:', 'tilebid-custom-order-quotes-for-woocommerce' ) . "\n\n";
 foreach ( $order->get_items() as $qtdesk_item ) {
 	echo esc_html( '- ' . $qtdesk_item->get_name() . ' x ' . $qtdesk_item->get_quantity() ) . "\n";
 }
-echo "\n" . esc_html__( 'We will check it and send you the quote, with delivery and tax, as soon as we can.', 'cartwright-custom-order-quotes-for-woocommerce' ) . "\n";
+echo "\n" . esc_html__( 'We will check it and send you the quote, with delivery and tax, as soon as we can.', 'tilebid-custom-order-quotes-for-woocommerce' ) . "\n";
 if ( $additional_content ) {
 	echo "\n" . esc_html( wp_strip_all_tags( wptexturize( $additional_content ) ) ) . "\n";
 }

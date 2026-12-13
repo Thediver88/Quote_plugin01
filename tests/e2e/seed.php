@@ -171,7 +171,7 @@ add_action(
 		}
 		if ( isset( $_GET['qtdesk_uninstall'] ) ) {
 			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-				define( 'WP_UNINSTALL_PLUGIN', 'cartwright-custom-order-quotes-for-woocommerce/cartwright-custom-order-quotes-for-woocommerce.php' );
+				define( 'WP_UNINSTALL_PLUGIN', 'tilebid-custom-order-quotes-for-woocommerce/tilebid-custom-order-quotes-for-woocommerce.php' );
 			}
 			// Mimic a plugin that is not loaded: its status is unknown to WordPress and WooCommerce.
 			global $wp_post_statuses;

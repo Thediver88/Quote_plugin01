@@ -36,7 +36,7 @@ class Qtdesk_Status {
 	 * @return string
 	 */
 	public static function label() {
-		return _x( 'Quote requested', 'Order status', 'cartwright-custom-order-quotes-for-woocommerce' );
+		return _x( 'Quote requested', 'Order status', 'tilebid-custom-order-quotes-for-woocommerce' );
 	}
 
 	/**
@@ -53,7 +53,7 @@ class Qtdesk_Status {
 			'show_in_admin_all_list'    => true,
 			'show_in_admin_status_list' => true,
 			/* translators: %s: number of orders. */
-			'label_count'               => _n_noop( 'Quote requested <span class="count">(%s)</span>', 'Quote requested <span class="count">(%s)</span>', 'cartwright-custom-order-quotes-for-woocommerce' ),
+			'label_count'               => _n_noop( 'Quote requested <span class="count">(%s)</span>', 'Quote requested <span class="count">(%s)</span>', 'tilebid-custom-order-quotes-for-woocommerce' ),
 		);
 		return $statuses;
 	}

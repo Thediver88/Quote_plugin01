@@ -7,7 +7,7 @@
     "https://downloads.wordpress.org/plugin/plugin-check.zip"
   ],
   "mappings": {
-    "wp-content/plugins/cartwright-custom-order-quotes-for-woocommerce": "."
+    "wp-content/plugins/tilebid-custom-order-quotes-for-woocommerce": "."
   },
   "config": {
     "WP_DEBUG": true,
